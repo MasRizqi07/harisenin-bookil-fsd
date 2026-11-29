@@ -292,14 +292,6 @@ export default function Show({
                             <span>Subtotal Pembelian</span>
                             <span className="font-semibold text-slate-900">{formatRupiah(order.total_amount)}</span>
                         </div>
-                        <div className="flex justify-between text-xs text-slate-600">
-                            <span>Biaya Gateway (Midtrans Snap)</span>
-                            <span className="font-semibold text-emerald-600">Rp 0 (Gratis)</span>
-                        </div>
-                        <div className="flex justify-between text-xs text-slate-600">
-                            <span>PPN Digital Indonesia (11%)</span>
-                            <span className="font-semibold text-slate-500">Termasuk</span>
-                        </div>
                         <div className="flex justify-between items-baseline pt-3 border-t border-slate-200">
                             <span className="text-sm font-bold text-slate-900">Total Pembayaran:</span>
                             <span className="text-2xl font-black text-indigo-600">

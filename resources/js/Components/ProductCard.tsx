@@ -103,11 +103,10 @@ export default function ProductCard({ product, onQuickBuy }: ProductCardProps) {
             {/* Bottom Content Area */}
             <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                 <div className="space-y-1.5">
-                    {/* Rating and Format info */}
+                    {/* Format label */}
                     <div className="flex items-center justify-between text-xs text-slate-500">
-                        <span className="flex items-center gap-1 text-amber-500 font-bold">
-                            <span className="material-symbols-outlined text-[15px] fill-current">star</span>
-                            <span>4.9</span>
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-indigo-600">
+                            {product.file_type}
                         </span>
                         <span className="text-[11px] text-slate-400">Berkas Digital</span>
                     </div>

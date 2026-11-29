@@ -71,7 +71,7 @@ export default function AdminLayout({ title, children }: PropsWithChildren<Admin
                                     Bookil Admin
                                 </span>
                                 <span className="text-[10px] text-indigo-400 font-semibold uppercase tracking-wider block">
-                                    Enterprise Console
+                                    Panel Admin
                                 </span>
                             </div>
                         </Link>
@@ -86,7 +86,7 @@ export default function AdminLayout({ title, children }: PropsWithChildren<Admin
                     {/* Navigation */}
                     <div className="p-4 space-y-1">
                         <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                            Enterprise Portal
+                            Navigasi Admin
                         </span>
                         {navLinks.map((link) => {
                             const isActive = currentUrl.startsWith(link.href);
@@ -164,7 +164,7 @@ export default function AdminLayout({ title, children }: PropsWithChildren<Admin
                             <span className="material-symbols-outlined text-[22px]">menu</span>
                         </button>
                         <h1 className="text-sm font-bold text-slate-200 hidden sm:block">
-                            {title || 'Enterprise Console'}
+                            {title || 'Panel Admin'}
                         </h1>
                     </div>
 

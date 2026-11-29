@@ -54,16 +54,6 @@ export default function Terms() {
                                     <span className="material-symbols-outlined text-[16px] text-emerald-600">history</span>
                                     Terakhir Diperbarui: <strong className="text-slate-800">Februari 2026</strong>
                                 </span>
-                                <span>•</span>
-                                <span className="flex items-center gap-1">
-                                    <span className="material-symbols-outlined text-[16px] text-indigo-600">article</span>
-                                    Versi Legal: <strong className="text-slate-800">v2.4-Enterprise</strong>
-                                </span>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 text-emerald-700 font-bold">
-                                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                                <span>Status Kepatuhan: Aktif Beroperasi</span>
                             </div>
                         </div>
                     </div>

@@ -20,7 +20,7 @@ export default function Edit({ mustVerifyEmail, status }: EditProps) {
             <Head title="Pengaturan Akun & Keamanan - Bookil" />
 
             <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-12 py-8 flex flex-col gap-8">
-                {/* Breadcrumbs & Security Pill */}
+                {/* Breadcrumbs */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <nav className="flex items-center gap-2 text-xs font-semibold text-slate-500">
                         <Link href={route('products.index')} className="hover:text-indigo-600 transition-colors flex items-center gap-1">
@@ -30,11 +30,6 @@ export default function Edit({ mustVerifyEmail, status }: EditProps) {
                         <span>/</span>
                         <span className="text-slate-900 font-bold">Pengaturan Akun &amp; Keamanan</span>
                     </nav>
-
-                    <div className="flex items-center gap-2 bg-white px-3.5 py-1.5 rounded-full border border-slate-200/80 shadow-sm text-xs text-slate-600">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="font-medium text-slate-800">Koneksi Aman TLS 1.3 Terverifikasi</span>
-                    </div>
                 </div>
 
                 {/* Profile Overview Card */}

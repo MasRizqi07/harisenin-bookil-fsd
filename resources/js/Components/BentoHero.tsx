@@ -45,19 +45,18 @@ export default function BentoHero({
                         <div className="flex items-center gap-2">
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100">
                                 <span className="h-1.5 w-1.5 rounded-full bg-indigo-600 animate-pulse" />
-                                Edisi 2026 Terbaru
+                                Katalog E-Book Digital
                             </span>
-                            <span className="text-xs text-slate-500">Koleksi Terkurasi Praktisi Senior</span>
                         </div>
 
                         {/* Headline */}
                         <div className="my-8 max-w-2xl">
                             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
-                                Buka Pintu Pengetahuan Digital <span className="text-indigo-600">Tanpa Batas.</span>
+                                Perpustakaan Digital untuk <span className="text-indigo-600">Pembaca Modern.</span>
                             </h1>
                             <p className="mt-4 text-base sm:lg text-slate-600 leading-relaxed">
-                                Platform e-book arsitektur software, teknologi modern, dan kepemimpinan bisnis terlengkap di Indonesia. 
-                                Format PDF &amp; EPUB murni, tanpa DRM mengikat, unduh instan ke perangkat Anda.
+                                Koleksi e-book digital terkurasi di bidang rekayasa perangkat lunak, teknologi, dan bisnis.
+                                Format berkas tersedia pada detail tiap produk.
                             </p>
                         </div>
 
@@ -93,11 +92,7 @@ export default function BentoHero({
 
                         <div className="flex items-center justify-between z-10">
                             <span className="px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-indigo-300 text-xs font-bold border border-white/10 uppercase tracking-wider">
-                                Editor's Choice
-                            </span>
-                            <span className="flex items-center gap-1 text-amber-400 text-xs font-bold">
-                                <span className="material-symbols-outlined text-[16px] text-amber-400">star</span>
-                                4.9 / 5.0
+                                Sorotan Katalog
                             </span>
                         </div>
 
@@ -179,14 +174,14 @@ export default function BentoHero({
                         </div>
                     </div>
 
-                    {/* Bento Cell 5: Instant Fulfillment Guarantee (4 cols) */}
+                    {/* Bento Cell 5: Entitlement Summary (4 cols) */}
                     <div className="lg:col-span-4 rounded-3xl bg-white p-6 border border-slate-200/80 shadow-sm flex items-center gap-4">
                         <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                            <span className="material-symbols-outlined text-[28px]">bolt</span>
+                            <span className="material-symbols-outlined text-[28px]">schedule</span>
                         </div>
                         <div>
-                            <span className="text-2xl font-extrabold text-slate-900 block leading-tight">&lt; 2 Detik</span>
-                            <span className="text-xs text-slate-500 font-medium">Akses langsung ke rak digital setelah bayar</span>
+                            <span className="text-2xl font-extrabold text-slate-900 block leading-tight">30 Hari / 5x Unduh</span>
+                            <span className="text-xs text-slate-500 font-medium">Akses dari tanggal pembayaran per buku</span>
                         </div>
                     </div>
                 </div>

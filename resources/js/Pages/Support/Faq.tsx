@@ -34,8 +34,8 @@ const FAQ_DATA: FaqItem[] = [
                     </div>
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
                         <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-bold mb-2">3</span>
-                        <h4 className="font-bold text-slate-800 text-xs mb-1">Akses Instan</h4>
-                        <p className="text-xs text-slate-500">Sistem memverifikasi status pembayaran secara instan via Webhook SHA-512 dan e-book langsung siap diunduh.</p>
+                        <h4 className="font-bold text-slate-800 text-xs mb-1">Verifikasi Pembayaran</h4>
+                        <p className="text-xs text-slate-500">Sistem memverifikasi status pembayaran via webhook Midtrans dan menyiapkan tautan unduhan pada akun Anda.</p>
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-2">
@@ -195,7 +195,7 @@ export default function Faq() {
 
                     <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-4 border border-indigo-100">
                         <span className="material-symbols-outlined text-[16px] text-emerald-600">support_agent</span>
-                        <span>Bantuan Mandiri 24/7 &amp; Layanan Terintegrasi</span>
+                        <span>Pusat Informasi Pembelian &amp; Unduhan</span>
                     </div>
 
                     <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight mb-4">
@@ -203,7 +203,7 @@ export default function Faq() {
                     </h1>
 
                     <p className="text-base sm:text-lg text-slate-600 leading-relaxed mb-8">
-                        Temukan solusi instan seputar aktivasi lisensi, metode pembayaran Midtrans, pengelolaan kuota unduhan, dan perlindungan aset digital Anda.
+                        Temukan informasi seputar akses e-book, metode pembayaran Midtrans, pengelolaan kuota unduhan, dan ketentuan penggunaan berkas.
                     </p>
 
                     {/* Central Interactive Search Bar */}
@@ -346,37 +346,25 @@ export default function Faq() {
 
                     <div className="relative z-10 max-w-3xl">
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold mb-4 border border-indigo-500/30">
-                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                            Customer Care Active
+                            <span className="material-symbols-outlined text-[15px]">support_agent</span>
+                            Bantuan Pesanan
                         </span>
 
                         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-3">
-                            Butuh Bantuan Langsung dari Tim Kami?
+                            Butuh Bantuan Terkait Pesanan Anda?
                         </h2>
                         <p className="text-sm text-slate-300 leading-relaxed mb-6">
-                            Jika Anda mengalami kendala pembayaran, butuh reset kuota unduh darurat, atau pertanyaan seputar faktur institusi, tim kami siap membantu.
+                            Jika Anda mengalami kendala pembayaran atau membutuhkan peninjauan perpanjangan kuota unduhan, hubungi alamat dukungan yang terkonfirmasi berikut dengan menyertakan nomor pesanan Anda.
                         </p>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-1 gap-4">
                             <div className="p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm flex items-start gap-4">
                                 <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shrink-0">
                                     <span className="material-symbols-outlined text-[22px]">mail</span>
                                 </div>
                                 <div>
-                                    <h4 className="font-bold text-sm text-white">Email Helpdesk</h4>
+                                    <h4 className="font-bold text-sm text-white">Email Bantuan (Menunggu Konfirmasi Owner)</h4>
                                     <p className="text-xs text-slate-400 mt-0.5">support@bookil.com</p>
-                                    <p className="text-[11px] text-indigo-300 mt-1">Balasan &lt; 2 jam di hari kerja</p>
-                                </div>
-                            </div>
-
-                            <div className="p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm flex items-start gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center shrink-0">
-                                    <span className="material-symbols-outlined text-[22px]">chat</span>
-                                </div>
-                                <div>
-                                    <h4 className="font-bold text-sm text-white">WhatsApp Care</h4>
-                                    <p className="text-xs text-slate-400 mt-0.5">+62 812-3456-7890</p>
-                                    <p className="text-[11px] text-emerald-300 mt-1">Senin - Minggu 08:00 - 22:00 WIB</p>
                                 </div>
                             </div>
                         </div>

@@ -155,19 +155,6 @@ export default function InstantCheckoutModal({
                             <span>Harga E-Book</span>
                             <span className="font-semibold text-slate-900">{formatRupiah(product.price)}</span>
                         </div>
-                        <div className="flex justify-between text-slate-600">
-                            <span className="flex items-center gap-1">
-                                Biaya Gateway (Midtrans Snap)
-                                <span className="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                                    Gratis
-                                </span>
-                            </span>
-                            <span className="font-semibold text-emerald-600">Rp 0</span>
-                        </div>
-                        <div className="flex justify-between text-slate-600">
-                            <span>PPN Digital Indonesia (11%)</span>
-                            <span className="font-semibold text-slate-500">Termasuk</span>
-                        </div>
                         <div className="flex justify-between items-baseline pt-2 border-t border-dashed border-slate-200">
                             <span className="text-sm font-bold text-slate-900">Total Tagihan:</span>
                             <span className="text-xl font-extrabold text-indigo-600">

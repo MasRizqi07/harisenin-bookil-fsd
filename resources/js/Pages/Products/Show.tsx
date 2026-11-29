@@ -145,7 +145,7 @@ export default function Show({ product }: ShowProps) {
                                         <span className="material-symbols-outlined text-[15px] text-indigo-600">description</span>
                                         Format File
                                     </span>
-                                    <span className="text-xs font-bold text-slate-900">{product.file_type.toUpperCase()} (Zero-DRM)</span>
+                                    <span className="text-xs font-bold text-slate-900">{product.file_type.toUpperCase()}</span>
                                 </div>
                                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 shadow-sm flex flex-col gap-1">
                                     <span className="text-[11px] text-slate-500 uppercase font-semibold flex items-center gap-1">
@@ -166,7 +166,7 @@ export default function Show({ product }: ShowProps) {
                                         <span className="material-symbols-outlined text-[15px] text-indigo-600">translate</span>
                                         Bahasa
                                     </span>
-                                    <span className="text-xs font-bold text-slate-900">Bahasa Indonesia</span>
+                                    <span className="text-xs font-bold text-slate-900">Lihat deskripsi produk</span>
                                 </div>
                             </div>
 
@@ -257,15 +257,17 @@ export default function Show({ product }: ShowProps) {
                                 <div className="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-600">
                                     <div className="flex items-center gap-2">
                                         <span className="material-symbols-outlined text-emerald-600 text-[18px]">check_circle</span>
-                                        <span>5x Kuota Unduh Fleksibel (30 Hari)</span>
+                                        <span>Akses 30 hari, maks. 5 unduhan</span>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <span className="material-symbols-outlined text-emerald-600 text-[18px]">check_circle</span>
-                                        <span>Kompatibel untuk iPad, Kindle &amp; Laptop</span>
+                                        <span>
+                                            Format berkas {product.file_type.toUpperCase()} ({formatFileSize(product.file_size)})
+                                        </span>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <span className="material-symbols-outlined text-emerald-600 text-[18px]">check_circle</span>
-                                        <span>Fulfillment Instan via Midtrans Snap</span>
+                                        <span>Pembayaran melalui Midtrans Snap</span>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <span className="material-symbols-outlined text-emerald-600 text-[18px]">check_circle</span>
