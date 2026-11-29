@@ -104,15 +104,24 @@ export type PageProps<
     };
 };
 
+export interface SnapResult {
+    order_id?: string;
+    transaction_status?: string;
+    status_code?: string;
+    gross_amount?: string;
+    payment_type?: string;
+    [key: string]: unknown;
+}
+
 declare global {
     interface Window {
         snap?: {
             pay: (
                 token: string,
                 options: {
-                    onSuccess?: (result: any) => void;
-                    onPending?: (result: any) => void;
-                    onError?: (result: any) => void;
+                    onSuccess?: (result: SnapResult) => void;
+                    onPending?: (result: SnapResult) => void;
+                    onError?: (result: SnapResult) => void;
                     onClose?: () => void;
                 }
             ) => void;

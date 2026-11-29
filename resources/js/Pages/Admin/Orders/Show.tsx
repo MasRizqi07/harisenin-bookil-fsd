@@ -5,7 +5,18 @@ import { formatRupiah } from '@/Components/ProductCard';
 import { Order, Payment } from '@/types';
 
 interface OrderDetail extends Order {
-    payments?: (Payment & { raw_response?: any })[];
+    payments?: (Payment & { raw_response?: Record<string, unknown> | null })[];
+}
+
+function formatGatewayPayload(payload: Record<string, unknown> | null | undefined): string {
+    if (!payload) {
+        return 'Payload tidak tersedia.';
+    }
+    try {
+        return JSON.stringify(payload, null, 2);
+    } catch {
+        return 'Payload tidak dapat ditampilkan.';
+    }
 }
 
 interface ShowProps {
@@ -266,7 +277,7 @@ export default function Show({ order }: ShowProps) {
                                                     Raw Gateway Response Payload
                                                 </p>
                                                 <pre className="p-3 rounded-xl bg-slate-900 text-violet-300 font-mono text-[11px] overflow-x-auto leading-relaxed border border-slate-800">
-                                                    {JSON.stringify(p.raw_response, null, 2)}
+                                                    {formatGatewayPayload(p.raw_response)}
                                                 </pre>
                                             </div>
                                         )}
