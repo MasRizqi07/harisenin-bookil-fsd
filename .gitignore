@@ -21,6 +21,10 @@
 /vendor
 /taskku
 /*.sqlite
+/test-results
+/playwright-report
+/blob-report
+/playwright/.cache
 Homestead.json
 Homestead.yaml
 Thumbs.db

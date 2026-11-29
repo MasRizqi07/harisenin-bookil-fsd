@@ -119,3 +119,59 @@ jobs:
           echo "$PREFLIGHT_OUT" | grep -q "^PASS BOOKIL_PAYMENT_SIMULATOR_ENABLED$"
           echo "$PREFLIGHT_OUT" | grep -q "^PASS MAIL_MAILER$"
           echo "$PREFLIGHT_OUT" | grep -q "^WARN TRUSTED_PROXIES:"
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: bookil_test
+          POSTGRES_USER: bookil
+          POSTGRES_PASSWORD: bookil_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bookil -d bookil_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      APP_URL: http://127.0.0.1:8000
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: bookil_test
+      DB_USERNAME: bookil
+      DB_PASSWORD: bookil_test_only
+      FILESYSTEM_DISK: local
+      PRIVATE_DISK: local
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: bcmath, fileinfo, mbstring, pdo_pgsql
+          coverage: none
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend dependencies and build
+        run: |
+          npm ci
+          npm run build
+      - name: Install Playwright Chromium browser
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright E2E suite
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          export E2E_ADMIN_PASSWORD="$(openssl rand -hex 16)"
+          export E2E_CUSTOMER_PASSWORD="$(openssl rand -hex 16)"
+          php artisan migrate --force
+          php artisan storage:link
+          php artisan db:seed --class=E2ESeeder --force
+          npx playwright test

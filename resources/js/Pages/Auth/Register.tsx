@@ -58,7 +58,7 @@ export default function Register() {
             <form onSubmit={submit} className="space-y-4">
                 {/* Full Name */}
                 <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="name" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                         Nama Lengkap
                     </label>
                     <div className="relative">
@@ -80,7 +80,7 @@ export default function Register() {
 
                 {/* Email Address */}
                 <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="email" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                         Alamat Email
                     </label>
                     <div className="relative">
@@ -102,7 +102,7 @@ export default function Register() {
 
                 {/* Password */}
                 <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="password" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                         Kata Sandi
                     </label>
                     <div className="relative">
@@ -122,6 +122,7 @@ export default function Register() {
                         <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
+                            aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                             className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
                         >
                             <span className="material-symbols-outlined text-[18px]">
@@ -133,7 +134,7 @@ export default function Register() {
 
                 {/* Password Confirmation */}
                 <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="password_confirmation" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                         Konfirmasi Kata Sandi
                     </label>
                     <div className="relative">

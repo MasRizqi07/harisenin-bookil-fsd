@@ -70,7 +70,7 @@ export default function Login({
             <form onSubmit={submit} className="space-y-4">
                 {/* Email Input */}
                 <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="email" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                         Alamat Email
                     </label>
                     <div className="relative">
@@ -93,7 +93,7 @@ export default function Login({
                 {/* Password Input */}
                 <div>
                     <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                        <label htmlFor="password" className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                             Kata Sandi
                         </label>
                         {canResetPassword && (
@@ -122,6 +122,7 @@ export default function Login({
                         <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
+                            aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                             className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
                         >
                             <span className="material-symbols-outlined text-[18px]">

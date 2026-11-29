@@ -213,6 +213,7 @@ export default function Faq() {
                             <input
                                 className="w-full bg-transparent px-3 py-2 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none"
                                 placeholder="Cari topik, kata kunci (mis: QRIS, kuota, kindle, refund)..."
+                                aria-label="Cari topik FAQ"
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}

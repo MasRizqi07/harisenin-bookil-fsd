@@ -26,11 +26,11 @@ export default function StoreLayout({ children }: PropsWithChildren<StoreLayoutP
 
             {/* Header Navigation */}
             <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-[0_1px_8px_rgba(0,0,0,0.03)]">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
                     <div className="flex justify-between h-20 items-center gap-2 sm:gap-4">
                         {/* Left: Logo & Nav Links */}
-                        <div className="flex items-center gap-8">
-                            <Link href="/" className="flex items-center gap-2 group focus:outline-none">
+                        <div className="flex items-center gap-4 sm:gap-8 min-w-0">
+                            <Link href="/" className="flex items-center gap-2 shrink-0 group focus:outline-none">
                                 <ApplicationLogo className="h-7 sm:h-9 w-auto transform group-hover:scale-105 transition-transform" />
                             </Link>
 
@@ -177,7 +177,7 @@ export default function StoreLayout({ children }: PropsWithChildren<StoreLayoutP
                                     </Link>
                                     <Link
                                         href={route('register')}
-                                        className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm hover:shadow transition-all"
+                                        className="px-3 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm hover:shadow transition-all whitespace-nowrap"
                                     >
                                         Daftar Gratis
                                     </Link>
@@ -188,6 +188,8 @@ export default function StoreLayout({ children }: PropsWithChildren<StoreLayoutP
                             <button
                                 type="button"
                                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                                aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
+                                aria-expanded={mobileMenuOpen}
                                 className="xl:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 focus:outline-none"
                             >
                                 <span className="material-symbols-outlined text-[24px]">
@@ -255,6 +257,7 @@ export default function StoreLayout({ children }: PropsWithChildren<StoreLayoutP
                         <button
                             type="button"
                             onClick={() => setToastDismissed(true)}
+                            aria-label="Tutup notifikasi"
                             className="p-1 rounded hover:bg-emerald-700 transition-colors"
                         >
                             <span className="material-symbols-outlined text-[18px]">close</span>
@@ -273,6 +276,7 @@ export default function StoreLayout({ children }: PropsWithChildren<StoreLayoutP
                         <button
                             type="button"
                             onClick={() => setToastDismissed(true)}
+                            aria-label="Tutup notifikasi"
                             className="p-1 rounded hover:bg-rose-700 transition-colors"
                         >
                             <span className="material-symbols-outlined text-[18px]">close</span>

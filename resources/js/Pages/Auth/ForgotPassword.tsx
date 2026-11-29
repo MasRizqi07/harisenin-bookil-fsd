@@ -33,7 +33,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
             <form onSubmit={submit} className="space-y-4">
                 <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="email" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                         Alamat Email Akun
                     </label>
                     <div className="relative">

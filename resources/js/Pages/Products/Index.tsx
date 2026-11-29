@@ -160,12 +160,14 @@ export default function Index({ products, categories, filters }: IndexProps) {
                                 value={search}
                                 onChange={(e) => handleSearchChange(e.target.value)}
                                 placeholder="Saring judul buku, nama penulis, topik..."
+                                aria-label="Saring judul buku, nama penulis, atau topik"
                                 className="w-full h-11 pl-11 pr-9 rounded-xl border border-slate-200 text-xs focus:border-indigo-500 focus:ring-indigo-500 placeholder:text-slate-400"
                             />
                             {search && (
                                 <button
                                     type="button"
                                     onClick={() => handleSearchChange('')}
+                                    aria-label="Hapus pencarian"
                                     className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
                                 >
                                     <span className="material-symbols-outlined text-[18px]">close</span>

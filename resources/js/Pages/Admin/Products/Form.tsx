@@ -71,10 +71,11 @@ export default function Form({ product, categories }: FormProps) {
                     {/* Title & Slug */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <div>
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                            <label htmlFor="product-title" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
                                 Judul E-Book <span className="text-rose-400">*</span>
                             </label>
                             <input
+                                id="product-title"
                                 type="text"
                                 value={data.title}
                                 onChange={(e) => setData('title', e.target.value)}
@@ -86,10 +87,11 @@ export default function Form({ product, categories }: FormProps) {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                            <label htmlFor="product-slug" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
                                 URL Slug (Opsional)
                             </label>
                             <input
+                                id="product-slug"
                                 type="text"
                                 value={data.slug}
                                 onChange={(e) => setData('slug', e.target.value)}
@@ -103,10 +105,11 @@ export default function Form({ product, categories }: FormProps) {
                     {/* Author & Category & Price */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                         <div>
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                            <label htmlFor="product-author" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
                                 Penulis / Kreator <span className="text-rose-400">*</span>
                             </label>
                             <input
+                                id="product-author"
                                 type="text"
                                 value={data.author}
                                 onChange={(e) => setData('author', e.target.value)}
@@ -118,10 +121,11 @@ export default function Form({ product, categories }: FormProps) {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                            <label htmlFor="product-category" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
                                 Kategori <span className="text-rose-400">*</span>
                             </label>
                             <select
+                                id="product-category"
                                 value={data.category_id}
                                 onChange={(e) => setData('category_id', e.target.value)}
                                 className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:ring-1 focus:ring-violet-500 focus:border-violet-500"
@@ -136,10 +140,11 @@ export default function Form({ product, categories }: FormProps) {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                            <label htmlFor="product-price" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
                                 Harga Resmi (IDR) <span className="text-rose-400">*</span>
                             </label>
                             <input
+                                id="product-price"
                                 type="number"
                                 min="0"
                                 step="1000"
@@ -207,11 +212,12 @@ export default function Form({ product, categories }: FormProps) {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-slate-850">
                         {/* Cover Image */}
                         <div>
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
+                            <label htmlFor="product-cover-image" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
                                 Cover Depan (JPG / PNG / WEBP)
                             </label>
                             <p className="text-[11px] text-slate-500 mb-2">Maksimal 2MB, rasio vertikal 3:4 direkomendasikan</p>
                             <input
+                                id="product-cover-image"
                                 ref={coverInputRef}
                                 type="file"
                                 accept="image/jpeg,image/png,image/webp"
@@ -232,11 +238,12 @@ export default function Form({ product, categories }: FormProps) {
 
                         {/* Digital Asset (Private S3/R2) */}
                         <div>
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
+                            <label htmlFor="product-digital-file" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
                                 Berkas Digital Privat (PDF/EPUB/ZIP)
                             </label>
                             <p className="text-[11px] text-slate-500 mb-2">Tersimpan aman di storage privat tanpa tautan publik</p>
                             <input
+                                id="product-digital-file"
                                 ref={digitalFileInputRef}
                                 type="file"
                                 accept=".pdf,.epub,.zip"
@@ -259,10 +266,11 @@ export default function Form({ product, categories }: FormProps) {
 
                     {/* Description */}
                     <div className="pt-4 border-t border-slate-850">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                            Sinopsis & Deskripsi Lengkap <span className="text-rose-400">*</span>
+                        <label htmlFor="product-description" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                            Sinopsis &amp; Deskripsi Lengkap <span className="text-rose-400">*</span>
                         </label>
                         <textarea
+                            id="product-description"
                             rows={6}
                             value={data.description}
                             onChange={(e) => setData('description', e.target.value)}
@@ -274,10 +282,11 @@ export default function Form({ product, categories }: FormProps) {
                     </div>
 
                     <div>
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                        <label htmlFor="product-sample-excerpt" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
                             Cuplikan dari Karya (Opsional)
                         </label>
                         <textarea
+                            id="product-sample-excerpt"
                             rows={6}
                             maxLength={10000}
                             value={data.sample_excerpt}
