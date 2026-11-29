@@ -40,12 +40,24 @@ jobs:
           coverage: none
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Audit PHP dependencies
+        run: composer audit
       - name: Prepare application key
         run: |
           cp .env.example .env
           php artisan key:generate --force
       - name: Check PHP formatting
         run: vendor/bin/pint --test
+      - name: Check suppression and explicit any guards
+        run: |
+          if rg -n "@ts-(ignore|nocheck|expect-error)|eslint-disable|:\s*any\b|as any\b" resources/js; then
+            echo "Forbidden TypeScript/ESLint suppression or explicit any found."
+            exit 1
+          fi
+          if rg -n "@phpstan-ignore|phpcs:ignore" app tests; then
+            echo "Forbidden PHP static-analysis suppression found."
+            exit 1
+          fi
       - name: Run PHP tests
         run: php artisan test
       - uses: actions/setup-node@v4
@@ -54,5 +66,56 @@ jobs:
           cache: npm
       - name: Install frontend dependencies
         run: npm ci
+      - name: Audit runtime npm dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Lint frontend
+        run: npm run lint
+      - name: Typecheck frontend
+        run: npm run typecheck
       - name: Build frontend
         run: npm run build
+
+  production-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: bcmath, fileinfo, mbstring, pdo_pgsql
+          coverage: none
+      - name: Install production PHP dependencies
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend dependencies and build
+        run: |
+          npm ci
+          npm run build
+      - name: Verify production caches and preflight boundaries
+        env:
+          APP_ENV: production
+        run: |
+          cp .env.production.example .env
+          php artisan key:generate --force
+          php artisan config:cache
+          php artisan route:cache
+          php artisan view:cache
+          php artisan event:cache
+          set +e
+          PREFLIGHT_OUT=$(php artisan bookil:preflight)
+          PREFLIGHT_EXIT=$?
+          set -e
+          echo "$PREFLIGHT_OUT"
+          test "$PREFLIGHT_EXIT" -eq 1
+          echo "$PREFLIGHT_OUT" | grep -q "^PASS APP_ENV$"
+          echo "$PREFLIGHT_OUT" | grep -q "^PASS APP_DEBUG$"
+          echo "$PREFLIGHT_OUT" | grep -q "^PASS APP_URL$"
+          echo "$PREFLIGHT_OUT" | grep -q "^FAIL MIDTRANS_SERVER_KEY$"
+          echo "$PREFLIGHT_OUT" | grep -q "^PASS MIDTRANS_IS_PRODUCTION$"
+          echo "$PREFLIGHT_OUT" | grep -q "^PASS PRIVATE_DISK$"
+          echo "$PREFLIGHT_OUT" | grep -q "^PASS BOOKIL_PAYMENT_SIMULATOR_ENABLED$"
+          echo "$PREFLIGHT_OUT" | grep -q "^PASS MAIL_MAILER$"
+          echo "$PREFLIGHT_OUT" | grep -q "^WARN TRUSTED_PROXIES:"
