@@ -3,14 +3,17 @@ export interface User {
     name: string;
     email: string;
     role: 'customer' | 'admin';
-    email_verified_at?: string;
+    email_verified_at?: string | null;
 }
 
-export interface Category {
+export interface CategoryOption {
     id: number;
     name: string;
+}
+
+export interface Category extends CategoryOption {
     slug: string;
-    description?: string;
+    description?: string | null;
     is_active?: boolean;
 }
 
@@ -20,10 +23,10 @@ export interface Product {
     title: string;
     slug: string;
     author: string;
-    description?: string;
+    description?: string | null;
     sample_excerpt?: string | null;
     price: string;
-    cover_image_path?: string;
+    cover_image_path?: string | null;
     file_type: 'pdf' | 'epub' | 'zip';
     file_size: number;
     is_published: boolean;

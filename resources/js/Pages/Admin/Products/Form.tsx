@@ -1,11 +1,11 @@
 import React, { useRef } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Category, Product } from '@/types';
+import { CategoryOption, Product } from '@/types';
 
 interface FormProps {
     product: Product | null;
-    categories: Category[];
+    categories: CategoryOption[];
 }
 
 export default function Form({ product, categories }: FormProps) {

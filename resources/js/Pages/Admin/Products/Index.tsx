@@ -4,7 +4,7 @@ import AdminLayout from '@/Layouts/AdminLayout';
 import { formatRupiah } from '@/Components/ProductCard';
 import BookCoverImage from '@/Components/BookCoverImage';
 import Pagination from '@/Components/Pagination';
-import { Category, PaginatedData, Product } from '@/types';
+import { CategoryOption, PaginatedData, Product } from '@/types';
 
 interface ProductItem extends Product {
     order_items_count: number;
@@ -12,7 +12,7 @@ interface ProductItem extends Product {
 
 interface IndexProps {
     products: PaginatedData<ProductItem>;
-    categories: Category[];
+    categories: CategoryOption[];
     filters: {
         search: string;
         category_id: string;

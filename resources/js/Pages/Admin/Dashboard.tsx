@@ -4,9 +4,9 @@ import AdminLayout from '@/Layouts/AdminLayout';
 import { formatRupiah } from '@/Components/ProductCard';
 import { Order, Product } from '@/types';
 
-interface TopProduct extends Product {
+type TopProduct = Pick<Product, 'id' | 'title' | 'price' | 'cover_image_path' | 'author'> & {
     sales_count: number;
-}
+};
 
 interface RevenuePoint {
     period: string;

@@ -8,8 +8,12 @@ import QuotaProgressBar from '@/Components/QuotaProgressBar';
 import Pagination from '@/Components/Pagination';
 import { Order, OrderItem, PageProps, PaginatedData } from '@/types';
 
+type LibraryOrderItem = Omit<OrderItem, 'order'> & {
+    order?: Pick<Order, 'id' | 'order_number' | 'updated_at'>;
+};
+
 interface DashboardProps {
-    library: OrderItem[];
+    library: LibraryOrderItem[];
     orders: PaginatedData<Order>;
     stats: {
         total_books: number;
