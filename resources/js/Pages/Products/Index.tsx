@@ -23,20 +23,27 @@ export default function Index({ products, categories, filters }: IndexProps) {
     const [search, setSearch] = useState(filters.search || '');
     const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
     const [selectedProductForCheckout, setSelectedProductForCheckout] = useState<Product | null>(null);
-    const isFirstRender = useRef(true);
+    const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    // Debounced search (300ms)
     useEffect(() => {
-        if (isFirstRender.current) {
-            isFirstRender.current = false;
-            return;
+        return () => {
+            if (searchTimeoutRef.current) {
+                clearTimeout(searchTimeoutRef.current);
+            }
+        };
+    }, []);
+
+    const handleSearchChange = (value: string) => {
+        setSearch(value);
+        if (searchTimeoutRef.current) {
+            clearTimeout(searchTimeoutRef.current);
         }
 
-        const timeout = setTimeout(() => {
+        searchTimeoutRef.current = setTimeout(() => {
             router.get(
                 route('products.index'),
                 {
-                    search: search || undefined,
+                    search: value || undefined,
                     category: filters.category || undefined,
                     sort: filters.sort || undefined,
                 },
@@ -47,9 +54,7 @@ export default function Index({ products, categories, filters }: IndexProps) {
                 }
             );
         }, 300);
-
-        return () => clearTimeout(timeout);
-    }, [search]);
+    };
 
     const handleCategoryClick = (categorySlug: string) => {
         const newCategory = filters.category === categorySlug ? '' : categorySlug;
@@ -153,14 +158,14 @@ export default function Index({ products, categories, filters }: IndexProps) {
                             <input
                                 type="text"
                                 value={search}
-                                onChange={(e) => setSearch(e.target.value)}
+                                onChange={(e) => handleSearchChange(e.target.value)}
                                 placeholder="Saring judul buku, nama penulis, topik..."
                                 className="w-full h-11 pl-11 pr-9 rounded-xl border border-slate-200 text-xs focus:border-indigo-500 focus:ring-indigo-500 placeholder:text-slate-400"
                             />
                             {search && (
                                 <button
                                     type="button"
-                                    onClick={() => setSearch('')}
+                                    onClick={() => handleSearchChange('')}
                                     className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
                                 >
                                     <span className="material-symbols-outlined text-[18px]">close</span>
