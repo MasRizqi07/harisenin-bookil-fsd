@@ -27,13 +27,12 @@ class AdminOrderController extends Controller
             ->when($request->filled('status'), function (Builder $query) use ($request): void {
                 $query->where('status', $request->input('status'));
             })
-            ->when($request->filled('search'), function (Builder $query) use ($request): void {
-                $search = '%'.trim((string) $request->input('search')).'%';
+            ->when($this->searchLikePattern($request), function (Builder $query, string $search): void {
                 $query->where(function (Builder $sub) use ($search): void {
-                    $sub->where('order_number', 'like', $search)
+                    $sub->whereLike('order_number', $search)
                         ->orWhereHas('user', function (Builder $userQuery) use ($search): void {
-                            $userQuery->where('name', 'like', $search)
-                                ->orWhere('email', 'like', $search);
+                            $userQuery->whereLike('name', $search)
+                                ->orWhereLike('email', $search);
                         });
                 });
             })

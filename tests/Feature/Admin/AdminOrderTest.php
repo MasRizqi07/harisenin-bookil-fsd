@@ -10,6 +10,7 @@ use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('displays orders list on admin order index with filtering', function (): void {
@@ -72,4 +73,60 @@ it('displays order detail and payment audit ledger for admin', function (): void
             ->has('order.payments', 1)
             ->where('order.payments.0.external_transaction_id', 'MIDTRANS-TX-9999')
     );
+});
+
+it('performs case-insensitive order search across order number, customer name, and email and escapes wildcards', function (): void {
+    $admin = User::factory()->admin()->create();
+    $customerA = User::factory()->create([
+        'name' => 'Sari Dewi',
+        'email' => 'Sari.Dewi@Bookil.Test',
+    ]);
+    $customerB = User::factory()->create([
+        'name' => 'Budi Santoso',
+        'email' => 'budi@other.test',
+    ]);
+
+    $orderA = Order::factory()->for($customerA)->create([
+        'order_number' => 'BK-ALPHA-901',
+    ]);
+    Order::factory()->for($customerB)->create([
+        'order_number' => 'BK-BETA-902',
+    ]);
+
+    foreach (['sari.dewi', 'dewi', 'alpha'] as $term) {
+        $this->actingAs($admin)
+            ->get('/admin/orders?search='.urlencode($term))
+            ->assertOk()
+            ->assertInertia(
+                fn (Assert $page) => $page
+                    ->component('Admin/Orders/Index')
+                    ->has('orders.data', 1)
+                    ->where('orders.data.0.id', $orderA->id)
+            );
+    }
+
+    $this->actingAs($admin)
+        ->get('/admin/orders?search='.urlencode('%'))
+        ->assertOk()
+        ->assertInertia(
+            fn (Assert $page) => $page
+                ->component('Admin/Orders/Index')
+                ->has('orders.data', 0)
+        );
+
+    if (DB::connection()->getDriverName() === 'pgsql') {
+        $percentOrder = Order::factory()->for($customerB)->create([
+            'order_number' => 'BK-50%-SPECIAL',
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/orders?search='.urlencode('%'))
+            ->assertOk()
+            ->assertInertia(
+                fn (Assert $page) => $page
+                    ->component('Admin/Orders/Index')
+                    ->has('orders.data', 1)
+                    ->where('orders.data.0.id', $percentOrder->id)
+            );
+    }
 });

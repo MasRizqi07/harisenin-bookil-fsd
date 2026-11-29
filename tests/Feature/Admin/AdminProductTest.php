@@ -10,6 +10,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -208,4 +209,53 @@ it('allows deletion of products with no transaction history', function (): void 
 
     $response->assertRedirect('/admin/products');
     $this->assertDatabaseMissing('products', ['id' => $product->id]);
+});
+
+it('performs case-insensitive product search across title and author and escapes wildcards', function (): void {
+    $admin = User::factory()->admin()->create();
+    $target = Product::factory()->create([
+        'title' => 'Mastering PostgreSQL Internals',
+        'author' => 'Alice Smith',
+    ]);
+    Product::factory()->create([
+        'title' => 'Introduction to Go',
+        'author' => 'Bob Jones',
+    ]);
+
+    foreach (['postgresql', 'alice'] as $term) {
+        $this->actingAs($admin)
+            ->get('/admin/products?search='.urlencode($term))
+            ->assertOk()
+            ->assertInertia(
+                fn (Assert $page) => $page
+                    ->component('Admin/Products/Index')
+                    ->has('products.data', 1)
+                    ->where('products.data.0.id', $target->id)
+            );
+    }
+
+    $this->actingAs($admin)
+        ->get('/admin/products?search='.urlencode('%'))
+        ->assertOk()
+        ->assertInertia(
+            fn (Assert $page) => $page
+                ->component('Admin/Products/Index')
+                ->has('products.data', 0)
+        );
+
+    if (DB::connection()->getDriverName() === 'pgsql') {
+        $percentProduct = Product::factory()->create([
+            'title' => '100% Architecture Guide',
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/products?search='.urlencode('%'))
+            ->assertOk()
+            ->assertInertia(
+                fn (Assert $page) => $page
+                    ->component('Admin/Products/Index')
+                    ->has('products.data', 1)
+                    ->where('products.data.0.id', $percentProduct->id)
+            );
+    }
 });

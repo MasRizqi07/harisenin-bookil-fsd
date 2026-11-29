@@ -32,11 +32,10 @@ class AdminProductController extends Controller
         $products = Product::query()
             ->with('category')
             ->withCount('orderItems')
-            ->when($request->filled('search'), function (Builder $query) use ($request): void {
-                $search = '%'.trim((string) $request->input('search')).'%';
+            ->when($this->searchLikePattern($request), function (Builder $query, string $search): void {
                 $query->where(function (Builder $sub) use ($search): void {
-                    $sub->where('title', 'like', $search)
-                        ->orWhere('author', 'like', $search);
+                    $sub->whereLike('title', $search)
+                        ->orWhereLike('author', $search);
                 });
             })
             ->when($request->filled('category_id'), function (Builder $query) use ($request): void {

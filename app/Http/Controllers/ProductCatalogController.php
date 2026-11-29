@@ -21,8 +21,7 @@ class ProductCatalogController extends Controller
         $products = Product::query()
             ->where('is_published', true)
             ->with('category')
-            ->when($request->filled('search'), function (Builder $query) use ($request): void {
-                $search = '%'.trim((string) $request->input('search')).'%';
+            ->when($this->searchLikePattern($request), function (Builder $query, string $search): void {
                 $query->where(function (Builder $subQuery) use ($search): void {
                     $subQuery->whereLike('title', $search)
                         ->orWhereLike('author', $search)

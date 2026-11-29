@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('displays published products on the storefront catalog', function (): void {
@@ -120,4 +121,54 @@ it('returns 404 for unpublished product detail page', function (): void {
     $response = $this->get("/products/{$product->slug}");
 
     $response->assertNotFound();
+});
+
+it('searches catalog case-insensitively and treats percent wildcard as literal', function (): void {
+    $target = Product::factory()->create([
+        'title' => 'Deep Dive Into Rust',
+        'author' => 'Clara Evans',
+        'description' => 'Memory-safe systems engineering guide.',
+        'is_published' => true,
+    ]);
+    Product::factory()->create([
+        'title' => 'CSS Layout Patterns',
+        'author' => 'Dan Lee',
+        'description' => 'Visual grid design manual.',
+        'is_published' => true,
+    ]);
+
+    foreach (['rust', 'clara', 'systems'] as $term) {
+        $this->get('/?search='.urlencode($term))
+            ->assertOk()
+            ->assertInertia(
+                fn (Assert $page) => $page
+                    ->component('Products/Index')
+                    ->has('products.data', 1)
+                    ->where('products.data.0.id', $target->id)
+            );
+    }
+
+    $this->get('/?search='.urlencode('%'))
+        ->assertOk()
+        ->assertInertia(
+            fn (Assert $page) => $page
+                ->component('Products/Index')
+                ->has('products.data', 0)
+        );
+
+    if (DB::connection()->getDriverName() === 'pgsql') {
+        $percentProduct = Product::factory()->create([
+            'title' => '50% Faster Queries',
+            'is_published' => true,
+        ]);
+
+        $this->get('/?search='.urlencode('%'))
+            ->assertOk()
+            ->assertInertia(
+                fn (Assert $page) => $page
+                    ->component('Products/Index')
+                    ->has('products.data', 1)
+                    ->where('products.data.0.id', $percentProduct->id)
+            );
+    }
 });
