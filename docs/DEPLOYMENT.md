@@ -21,7 +21,7 @@ The unused starter Blade layout references `code.jquery.com`; the unused Welcome
 
 ## Selected topology
 
-The owner selected one Ubuntu LTS VPS, PHP 8.5-FPM, Nginx or Caddy, PostgreSQL, local Redis with the installed Predis client, Supervisor, cron, Cloudflare, and private R2 storage. No container is required for the selected hosting setup.
+The owner selected one Ubuntu LTS VPS, PHP 8.5-FPM, Nginx or Caddy, PostgreSQL, local Redis with the installed Predis client, Supervisor, cron, Cloudflare, and private R2 storage. No container is required for the selected hosting setup. The host PostgreSQL major version (decided at hosting provisioning time) must match the PostgreSQL major version tested in CI (`.github/workflows/tests.yml`, currently `postgres:16`).
 
 Use `.env.production.example` as a placeholder template, never as a completed configuration. Keep origin HTTP(S) access restricted to [Cloudflare source ranges](https://www.cloudflare.com/ips/) and set the same explicit ranges in `TRUSTED_PROXIES`; do not use `*`. Keep database/Redis ports private. The owner must maintain the firewall rules as [Cloudflare ranges change](https://developers.cloudflare.com/fundamentals/concepts/cloudflare-ip-addresses/).
 

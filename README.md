@@ -246,24 +246,45 @@ Bookil menerapkan metodologi pengujian komprehensif yang menguji seluruh lapisan
    Duration: ~11.3s
 ```
 
-### Menjalankan Pengujian Mandiri
+### Running Tests with PostgreSQL Parity
+
+`phpunit.xml` defaults to `DB_CONNECTION=sqlite` (`:memory:`) and array cache/session/mail drivers for offline convenience. Plain `php artisan test` or `./vendor/bin/pest` therefore executes on SQLite and explicitly skips `tests/Migrations/PostgresRowLockTest.php` with:
+
+> `PostgreSQL is required to verify real row locking.`
+
+To verify real PostgreSQL behavior (including `SQLSTATE 55P03` row-lock contention within a 500 ms timeout and case-insensitive search queries), override the database environment variables against a dedicated empty PostgreSQL database matching CI (PostgreSQL 16):
 
 ```bash
-# Menjalankan seluruh test suite
-php artisan test
-
-# Menjalankan pengujian konkurensi row-lock PostgreSQL
-php artisan test --filter=PostgresRowLockTest
-
-# Memeriksa standardisasi format kode PHP
-php vendor/bin/pint --test
-
-# Memeriksa typechecking TypeScript
-npm run typecheck
+# Bash / Linux / macOS
+DB_CONNECTION=pgsql \
+DB_HOST=127.0.0.1 \
+DB_PORT=5432 \
+DB_DATABASE=bookil_test \
+DB_USERNAME=bookil \
+DB_PASSWORD=secret \
+php artisan test --compact --colors=never
 ```
 
-> [!NOTE]
-> Pengujian konkurensi row-lock (`PostgresRowLockTest`) memvalidasi respon PostgreSQL `SQLSTATE 55P03` saat dua koneksi konkuren mencoba mengunci baris produk yang sama dalam selang waktu 500ms.
+```powershell
+# PowerShell (Windows) — adjust host/port/password for your local PostgreSQL instance
+$env:DB_CONNECTION = 'pgsql'
+$env:DB_HOST = '127.0.0.1'
+$env:DB_PORT = '5432'
+$env:DB_DATABASE = 'bookil_test'
+$env:DB_USERNAME = 'postgres'
+$env:DB_PASSWORD = ''
+php artisan test --compact --colors=never
+```
+
+If `pdo_pgsql` is enabled in a separate INI snippet during local checks without editing global `php.ini`, set `PHP_INI_SCAN_DIR` before invoking PHP. Local Laravel Sail (`compose.yaml`) installation was skipped because the local Docker daemon (`docker info`) is not running; CI provides the `postgres:16` service container in `.github/workflows/tests.yml`.
+
+```bash
+# PHP formatting, JS lint, typecheck, and production asset build
+php vendor/bin/pint --test
+npm run lint
+npm run typecheck
+npm run build
+```
 
 ---
 
