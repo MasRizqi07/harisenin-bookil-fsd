@@ -1,199 +1,69 @@
-# 🛡️ Enterprise Security Architecture & Threat Model Whitepaper — Bookil
+# Bookil Security Architecture & Controls Reference
 
-**Document Title:** Bookil Platform Security Architecture, Cryptographic Controls & Threat Modeling  
-**Version:** 1.1.0 (Enterprise Production Baseline)  
-**Status:** Approved / Active Baseline  
-**Audience:** Security Auditors, Chief Information Security Officers (CISO), Tech Leads, DevOps/SRE, QA Engineers  
-**Date:** September 2026  
+This document maps Bookil's implemented security controls directly to application source files and automated tests. All verification referenced here reflects local and CI test doubles/PostgreSQL runs; live production/staging checks remain `NOT RUN` until owner execution (see [READINESS.md](READINESS.md) and [STAGING_VERIFICATION.md](STAGING_VERIFICATION.md)).
 
 ---
 
-## 📑 Daftar Isi
+## 1. Threat Model & Control Matrix
 
-1. [Filosofi Keamanan & Prinsip Inti Rekayasa](#1-filosofi-keamanan--prinsip-inti-rekayasa)
-2. [Matriks Mitigasi Ancaman OWASP Top 10](#2-matriks-mitigasi-ancaman-owasp-top-10)
-3. [Arsitektur Zero-Trust Storage & Isolasi Berkas Digital](#3-arsitektur-zero-trust-storage--isolasi-berkas-digital)
-4. [Mekanisme Kriptografi & Digest-Only Tokenization](#4-mekanisme-kriptografi--digest-only-tokenization)
-5. [Integritas Finansial & Perlindungan Konkurensi Transaksi](#5-integritas-finansial--perlindungan-konkurensi-transaksi)
-6. [Otorisasi Berlapis & Perimeter Pertahanan (Defense-in-Depth)](#6-otorisasi-berlapis--perimeter-pertahanan-defense-in-depth)
-7. [Kebijakan Audit, Retensi Data & Pemangkasan Otomatis](#7-kebijakan-audit-retensi-data--pemangkasan-otomatis)
-8. [Matriks Rate Limiting & Perlindungan DoS](#8-matriks-rate-limiting--perlindungan-dos)
-
----
-
-## 1. Filosofi Keamanan & Prinsip Inti Rekayasa
-
-Platform **Bookil** dirancang sejak baris kode pertama (*Secure-by-Design*) untuk melindungi dua aset terpenting: **Kekayaan Intelektual Penulis (Digital E-Books)** dan **Integritas Finansial Transaksi Pelanggan**.
-
-Sistem menerapkan empat pilar keamanan enterprise:
-1. **Zero-Trust Private Storage:** Mengasumsikan bahwa seluruh jaringan publik dan browser klien adalah lingkungan yang tidak terpercaya. Berkas berhak cipta tidak pernah memiliki URL publik langsung.
-2. **Defense-in-Depth (Pertahanan Berlapis):** Setiap permintaan unduh atau transaksi divalidasi oleh minimal 4 lapisan independen (Jaringan/Rate-limit, Autentikasi Sesi, Otorisasi Policy/Gate, dan Validasi Tanda Tangan Kriptografi).
-3. **Principle of Least Privilege:** Pengguna hanya memiliki izin terbatas sesuai perannya (`customer` vs `admin`). Administrator tidak dapat memalsukan uang, dan pelanggan tidak dapat menyentuh hak unduh pengguna lain.
-4. **Fail-Closed Default:** Segala kegagalan validasi, ketidakcocokan tanda tangan, atau anomali jaringan akan langsung menolak akses secara aman (*abort 403/422/429*) tanpa mengekspos jejak internal sistem (*Zero Information Leakage*).
+| Control Area | Threat Addressed | Implementation in Code | Automated Tests |
+| --- | --- | --- | --- |
+| Access Control & IDOR | Reading another customer's orders or downloading purchased items | `OrderPolicy::view`, `OrderItemPolicy::download`, `EnsureUserIsAdmin` (`admin` alias) | `tests/Feature/RoutingGuardsTest.php`, `tests/Feature/DownloadRouteTest.php`, `tests/Feature/Admin/AdminOrderTest.php` |
+| Role Mass Assignment | Escalating privileges during registration/profile updates | `User::$fillable` excludes `role` (`app/Models/User.php`) | `tests/Feature/BookilModelsTest.php` |
+| Checkout Price Tampering & Races | Modifying price in request body or racing product updates | `CreateOrderAction` locks rows (`lockForUpdate()`) and sums DB `price` with `bcadd(..., 2)` | `tests/Feature/Actions/CreateOrderActionTest.php`, `tests/Migrations/PostgresRowLockTest.php` |
+| Webhook Forgery & Replay | Fabricated settlement webhooks or replay double-granting | `ProcessPaymentWebhookAction` validates SHA-512 with `hash_equals()`, verifies Midtrans status API, checks `bccomp`, deduplicates via `webhook_notifications.event_key` | `tests/Feature/Actions/ProcessPaymentWebhookActionTest.php`, `tests/Feature/PaymentWebhookRouteTest.php` |
+| Email Verification Gate | Unverified users purchasing before confirming inbox ownership | Checkout route requires `['auth', 'verified', 'throttle:10,1']` (`routes/web.php`) | `tests/Feature/CustomerIntegrityTest.php` |
+| Response & Transport Headers | MIME sniffing, clickjacking, missing HSTS in production, CSP baseline | `SecurityHeaders` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy-Report-Only`, and `Strict-Transport-Security` when `app()->isProduction()` | `tests/Feature/DeploymentWiringTest.php` |
 
 ---
 
-## 2. Matriks Mitigasi Ancaman OWASP Top 10
+## 2. Private File Storage Isolation
 
-| Kategori OWASP Top 10 | Potensi Kerentanan E-Commerce | Solusi & Kontrol Teknis di Bookil |
-| :--- | :--- | :--- |
-| **A01: Broken Access Control** | Mengunduh e-book milik orang lain dengan mengubah ID file (IDOR), atau mengakses URL admin `/admin/dashboard`. | • Otorisasi ketat via Policy: `orderItem.order.user_id === Auth::id()`.<br>• Middleware `admin` dan Gate `viewAnyAsAdmin` mengamankan seluruh rute manajemen.<br>• URL unduhan mewajibkan tanda tangan HMAC SHA-256 bertempo 15 menit (`signed` middleware). |
-| **A02: Cryptographic Failures** | Kata sandi mudah di-crack, atau link unduhan dapat ditebak (*brute-forced*). | • Password di-hash menggunakan algoritma **Bcrypt** dengan cost factor 12.<br>• Token unduhan memiliki entropi 256-bit (64 karakter acak).<br>• Database **hanya menyimpan hash SHA-256** dari token unduh (digest-only). |
-| **A03: Injection** | SQL Injection pada pencarian katalog atau form checkout. | • 100% kueri database dieksekusi melalui **PDO Prepared Statements** via Eloquent ORM.<br>• Input pencarian menggunakan fungsi aman Laravel `whereLike()` dan `orWhereLike()`. |
-| **A04: Insecure Design** | Manipulasi total harga di browser (*Price Tampering*) atau *Double-Spending* via request bersamaan. | • **Server-Side Recalculation:** Total harga dihitung ulang dari database menggunakan pustaka desimal presisi `bcadd` (bebas float drift).<br>• **Pessimistic Concurrency Locking:** Baris produk dikunci dengan `lockForUpdate()` dalam transaksi ACID. |
-| **A05: Security Misconfiguration** | Debug stack trace bocor ke publik, atau cookie sesi rentan pencurian. | • `APP_DEBUG=false` wajib pada staging/production.<br>• Cookie sesi dikonfigurasi: `secure = true`, `http_only = true`, `same_site = lax`, dan `encrypt = true`.<br>• Header `Content-Security-Policy-Report-Only` terpasang untuk audit origin. |
-| **A06: Vulnerable & Outdated Components** | Library usang dengan celah CVE. | • Dependensi PHP diperiksa via `composer audit` dan dikunci via `composer.lock`.<br>• Dependensi npm dipindai melalui `npm audit` dan dikunci via `package-lock.json`. |
-| **A07: Identification & Authentication Failures** | Pembajakan akun via credential stuffing atau serangan brute-force login. | • Rate limiter terpasang pada rute login dan password reset (`throttle:5,1`).<br>• Verifikasi email wajib sebelum checkout (`verified` middleware) dengan rate limit resend ketat. |
-| **A08: Software & Data Integrity Failures** | Hacker menyuntikkan webhook settlement palsu untuk mendapatkan e-book gratis. | • Setiap webhook Midtrans diverifikasi tanda tangan kriptografi **HMAC SHA-512**:<br>$$\text{hash}('sha512', \text{order\_id} + \text{status\_code} + \text{gross\_amount} + \text{server\_key})$$<br>• Komparasi signature menggunakan fungsi waktu konstan `hash_equals()`. |
-| **A09: Security Logging & Monitoring Failures** | Percobaan pembobolan unduhan tidak terpantau atau log membengkak tak terkontrol. | • Seluruh percobaan unduh dicatat di tabel `download_attempts` (mencatat IP, signature hash, outcome).<br>• Pencatatan middleware dideduplikasi per 60 detik untuk mencegah log flooding.<br>• Pruning otomatis mempertahankan 90 hari log unduh dan 180 hari log webhook. |
-| **A10: Server-Side Request Forgery (SSRF)** | Panggilan HTTP eksternal disalahgunakan untuk mengakses metadata internal AWS/Cloudflare. | • Komunikasi keluar hanya ke URL gateway Midtrans resmi yang di-hardcode di konfigurasi backend (`https://app.midtrans.com` / `https://api.midtrans.com`). |
+E-book files uploaded by administrators (`AdminProductController::store` / `update`, validated by `StoreProductRequest` / `UpdateProductRequest`) are stored on `config('bookil.private_disk')` (`local` in dev/test; `s3` for R2/S3 in production), while cover images are written separately to the `public` disk.
+
+- Private disk files (`storage/app/private` in local driver, private S3/R2 bucket in remote environments) are never linked under `public/storage`.
+- `GenerateSecureDownloadAction` confirms file presence on the private disk before incrementing quota or returning a temporary URL.
+- `storage:link` only exposes `storage/app/public` for cover thumbnails.
+
+Evidence: `app/Http/Controllers/Admin/AdminProductController.php`, `tests/Feature/Admin/AdminProductTest.php`, `tests/Feature/Actions/GenerateSecureDownloadActionTest.php`.
 
 ---
 
-## 3. Arsitektur Zero-Trust Storage & Isolasi Berkas Digital
+## 3. Signed Downloads, Entitlement Quota & Audit (No Database Bearer Tokens)
 
-Bookil memisahkan secara fisik direktori berkas publik dan berkas privat:
+Early schema planning (`docs/bookil-foundation.md`) included a SHA-256 `token` digest column on `download_tokens`. That design was **replaced** before implementation completion: migration `database/migrations/2026_09_26_000004_drop_bearer_token_from_download_tokens_table.php` dropped `download_tokens.token` and its unique index.
 
-```text
-storage/app/
-├── public/                 <--- PUBLIK (Di-symlink ke public/storage)
-│   └── covers/             <--- Hanya untuk gambar sampul e-book (.jpg, .png, .webp)
-│
-└── private/                <--- TERTUTUP TOTAL (Zero-Trust Private Disk)
-    └── ebooks/             <--- Berkas naskah asli berhak cipta (.pdf, .epub, .zip)
-                            <--- DILARANG KERAS di-symlink ke folder public web server
-```
+Current download authorization combines four independent checks:
 
-### Mekanisme Pengiriman Berkas Privat:
-1. **Tidak Ada Akses Langsung:** Pengunjung yang mencoba mengakses path berkas fisik melalui browser (misal `https://bookil.com/storage/ebooks/secret.pdf`) akan mendapatkan respon **HTTP 403 Forbidden** atau **HTTP 404 Not Found** dari web server Nginx/Caddy.
-2. **Validasi Multi-Kunci:** Rute `/downloads/{orderItem}` melakukan verifikasi:
-   * Sesi terotentikasi aktif (`auth`).
-   * Integritas tanda tangan URL aplikasi (`signed`).
-   * Kepemilikan akun pembeli (`user_id`).
-   * Status faktur wajib lunas (`PAID`).
-   * Kuota unduhan belum terlampaui (`download_count < max_downloads`).
-   * Masa berlaku token belum kedaluwarsa (`expires_at > now()`).
-3. **Pengalihan ke Presigned URL Bertanda Tangan Sementara:**
-   Setelah validasi sukses, server membuat *temporary presigned URL* berdurasi **15 menit** langsung ke bucket Cloudflare R2 / AWS S3 terisolasi (atau *streamed attachment* jika menggunakan disk lokal), menyertakan header:
-   ```http
-   Content-Disposition: attachment; filename="Judul-Buku.pdf"
-   ```
-   Tautan ini tidak dapat disebarkan ke publik karena akan hangus secara otomatis setelah 15 menit.
+1. **HMAC SHA-256 Temporary Signed Route (`signed` middleware):**
+   `CustomerDashboardController` and `CustomerOrderController` generate short-lived links via `URL::temporarySignedRoute('downloads.process', now()->addMinutes(15), ['orderItem' => $item->id])`. Laravel's `signed` middleware (`routes/web.php`) validates `?expires=...&signature=...` before controller execution. Invalid or tampered signatures trigger a `403` response; `AuditRejectedDownload` middleware hashes only the incoming `signature` query value (`hash('sha256', $signature)`) into `download_attempts` with 60-second cache deduplication per identity/item/outcome.
+2. **Authenticated Ownership Policy (`OrderItemPolicy::download`):**
+   Requires the authenticated `User` to match `$orderItem->order->user_id`. Admins do not bypass customer download ownership (`OrderItemPolicy::download`).
+3. **Paid Order + Row-Locked Entitlement Check (`GenerateSecureDownloadAction`):**
+   Verifies `order.status === OrderStatus::PAID`, then inside `DB::transaction()` locks the `download_tokens` row using `lockForUpdate()`, asserting `expires_at > now()` (30-day default set by `GenerateDownloadTokensForPaidOrder`) and `download_count < max_downloads` (5-download default). Reversals/refunds in `ProcessPaymentWebhookAction` set `expires_at = now()`, locking out further requests (existing issued 15-minute storage presigned URLs remain valid until their 15-minute storage expiry, documented in `docs/RUNBOOK.md`).
+4. **Atomic Quota Increment & 15-Minute Storage URL:**
+   Only after all checks and `$disk->exists($filePath)` pass does `GenerateSecureDownloadAction` increment `download_count` (+1), write `'granted'` to `download_attempts`, and return `302` redirect to `Storage::disk($diskName)->temporaryUrl(..., ['ResponseContentDisposition' => ...])`.
+
+Evidence: `database/migrations/2026_09_26_000004_drop_bearer_token_from_download_tokens_table.php`, `app/Policies/OrderItemPolicy.php`, `app/Actions/Downloads/GenerateSecureDownloadAction.php`, `app/Listeners/GenerateDownloadTokensForPaidOrder.php`, `app/Http/Middleware/AuditRejectedDownload.php`, `tests/Feature/DownloadRouteTest.php`, `tests/Feature/Actions/GenerateSecureDownloadActionTest.php`.
 
 ---
 
-## 4. Mekanisme Kriptografi & Digest-Only Tokenization
+## 4. Financial Integrity & Concurrency Locking
 
-### 4.1 Digest-Only Storage untuk Token Unduhan
-Sebagian besar sistem konvensional menyimpan bearer token dalam bentuk teks polos (*plaintext*) di database. Jika database mengalami kebocoran (*SQL dump breach*), seluruh buku dapat diunduh oleh peretas.
-
-**Pendekatan Bookil:**
-* Saat pesanan lunas, sistem menghasilkan token acak 64-karakter dengan entropi tinggi:
-  ```php
-  $rawToken = Str::random(64);
-  ```
-* Basis data **hanya menyimpan hash SHA-256** dari token tersebut:
-  ```php
-  $hashedToken = hash('sha256', $rawToken);
-  // download_tokens.token = $hashedToken
-  ```
-* Peretas yang mendapatkan database dump tidak dapat membalikkan (*reverse-engineer*) hash SHA-256 menjadi token plaintext yang valid.
-
-### 4.2 Verifikasi Webhook Kriptografis Bebas Timing-Attack
-Perbandingan string tanda tangan biasa (`$a === $b`) rentan terhadap serangan analisis waktu (*Timing Attack*), di mana peretas dapat menebak karakter demi karakter berdasarkan perbedaan mikro-detik eksekusi prosesor.
-
-Bookil memitigasi serangan ini secara mutlak menggunakan fungsi komparasi konstan `hash_equals()`:
-```php
-$expectedSignature = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
-if (!hash_equals($expectedSignature, $payloadSignature)) {
-    throw new InvalidSignatureException('Midtrans HMAC SHA-512 signature mismatch.');
-}
-```
+- **Fixed-Point Totals:** `CreateOrderAction` sums product prices with `bcadd(..., 2)` (`app/Actions/Orders/CreateOrderAction.php`). `ProcessPaymentWebhookAction` checks `bccomp($grossAmount, $order->total_amount, 2) === 0` (`app/Actions/Payments/ProcessPaymentWebhookAction.php`).
+- **Row Locking:** `CreateOrderAction`, `ProcessPaymentWebhookAction`, `GenerateSecureDownloadAction`, and `ExtendEntitlementAction` use `lockForUpdate()` inside `DB::transaction()`. `tests/Migrations/PostgresRowLockTest.php` opens two distinct PostgreSQL connections and verifies `SQLSTATE 55P03` lock rejection under a `500 ms` `lock_timeout`.
+- **Constant-Time Signature Check:** Midtrans SHA-512 signatures are verified via `hash_equals()` in `ProcessPaymentWebhookAction`.
+- **Commit-Safe Receipts:** `SendOrderReceipt` implements `ShouldQueue` + `ShouldQueueAfterCommit` (`tests/Migrations/ReceiptCommitBoundaryTest.php` proves rolled-back transactions dispatch zero queued receipts). Order confirmation emails link to `orders.show`, never signed download URLs (`tests/Feature/OrderReceiptTest.php`).
 
 ---
 
-## 5. Integritas Finansial & Perlindungan Konkurensi Transaksi
+## 5. Rate Limiting, Retention & Security Headers
 
-### 5.1 Aritmatika Desimal Presisi Tetap (Anti-Float-Drift)
-Operasi aritmatika floating-point standar pada komputer (standar IEEE-754) memiliki ketidakakuratan inheren (contoh: `0.1 + 0.2` menghasilkan `0.30000000000000004`). Dalam transaksi e-commerce, selisih $0.01$ dapat memicu kegagalan verifikasi gateway pembayaran atau sengketa audit.
-
-Seluruh kalkulasi finansial pada `CreateOrderAction` dan `ProcessPaymentWebhookAction` dieksekusi dengan pustaka **BCMath** pada presisi 2 digit desimal:
-```php
-$totalAmount = '0.00';
-foreach ($orderItems as $item) {
-    $totalAmount = bcadd($totalAmount, (string) $item->price, 2);
-}
-```
-
-### 5.2 Pessimistic Concurrency Locking (`lockForUpdate`)
-Untuk mengantisipasi *race conditions* saat pembeli menekan tombol checkout berulang kali atau saat webhook masuk secara paralel dari beberapa server Midtrans:
-```php
-DB::transaction(function () use ($productId) {
-    // Baris produk dikunci di level engine database (PostgreSQL / MySQL)
-    $product = Product::query()->lockForUpdate()->findOrFail($productId);
-    
-    // Transaksi konkuren kedua WAJIB menunggu hingga transaksi pertama selesai (COMMIT/ROLLBACK)
-    // Mencegah perubahan harga atau pembelian produk draf secara bersamaan
-});
-```
-*Ketahanan ini diverifikasi melalui test suite `PostgresRowLockTest` dengan lock timeout 500ms dan kode PostgreSQL `SQLSTATE 55P03`.*
-
----
-
-## 6. Otorisasi Berlapis & Perimeter Pertahanan (Defense-in-Depth)
-
-Setiap permintaan HTTP melewati tumpukan pertahanan perimeter sebelum menyentuh data:
-
-```text
-[HTTP Request Masuk]
-       │
-       ▼
- 1. Rate Limiting Shield (Redis Atomic Counters: 10 req/min atau 30 req/min)
-       │
-       ▼
- 2. Perimeter Firewall & Cloudflare Proxy Validation (Validasi IP CIDR Terpercaya)
-       │
-       ▼
- 3. CSRF Protection (Token valid wajib untuk semua form POST/PATCH/DELETE; kecuali /webhooks/*)
-       │
-       ▼
- 4. Authentication Guard (Validasi Sesi Terenkripsi & Cookie HttpOnly)
-       │
-       ▼
- 5. Email Verification Guard (Hanya akun terverifikasi yang diizinkan checkout)
-       │
-       ▼
- 6. Role-Based Authorization Policy (Customer vs Admin via EnsureUserIsAdmin)
-       │
-       ▼
- 7. Cryptographic URL Signature Guard (HMAC SHA-256 untuk tautan unduh)
-       │
-       ▼
- 8. Pessimistic Row Lock & ACID Database Mutation (Integritas Data Sempurna)
-```
-
----
-
-## 7. Kebijakan Audit, Retensi Data & Pemangkasan Otomatis
-
-Untuk mematuhi regulasi perlindungan data pribadi dan menjaga efisiensi penyimpanan basis data, Bookil menerapkan aturan retensi data otomatis menggunakan trait `MassPrunable` Laravel:
-
-| Entitas Data | Masa Retensi | Perilaku Pemangkasan | Rationale Bisnis & Kepatuhan |
-| :--- | :--- | :--- | :--- |
-| **`download_attempts`** | **90 Hari** | Dipangkas via daily cron (`model:prune`) | Jejak audit IP dan percobaan unduh disimpan 3 bulan untuk investigasi sengketa pelanggan. |
-| **`webhook_notifications`** | **180 Hari** | Dipangkas via daily cron (`model:prune`) | Payload mentah webhook disimpan 6 bulan untuk rekonsiliasi audit keuangan semesteran. |
-| **`orders` & `payments`** | **Permanen** | **DILARANG DIPANGKAS** | Catatan keuangan utama dilindungi untuk keperluan pembukuan legal dan perpajakan. |
-| **`entitlement_extensions`** | **Permanen** | **DILARANG DIPANGKAS** | Jejak audit aksi admin yang memperpanjang kuota disimpan permanen untuk akuntabilitas internal. |
-
----
-
-## 8. Matriks Rate Limiting & Perlindungan DoS
-
-Bookil menetapkan pembatasan laju permintaan (*Rate Limiting*) berbasis Redis untuk mencegah serangan Denial of Service (DoS) dan brute-force token:
-
-| Endpoint | Limit | Kunci Identifikasi | Perilaku Saat Melebihi Batas |
-| :--- | :--- | :--- | :--- |
-| **Login (`/login`)** | 5 permintaan / menit | IP + Alamat Email | HTTP 429 Too Many Requests (Delay interaktif) |
-| **Checkout (`POST /checkout`)** | 10 permintaan / menit | User ID terotentikasi | HTTP 429 Too Many Requests |
-| **Unduhan (`GET /downloads/*`)** | 30 permintaan / menit | User ID terotentikasi | HTTP 429 Too Many Requests + Log ke audit |
-| **Resend Email Verification** | 6 permintaan / menit | User ID terotentikasi | HTTP 429 (Mencegah spam SMTP relay) |
+| Control | Behavior | Evidence |
+| --- | --- | --- |
+| Checkout throttle | `throttle:10,1` per authenticated user (`routes/web.php`) | `tests/Feature/CheckoutRateLimitTest.php` |
+| Download throttle | `RateLimiter::for('downloads')`: 30/min per user ID or IP (`AppServiceProvider`) + deduplicated `denied_throttled` logging | `tests/Feature/DownloadRouteTest.php` |
+| Auth & verification throttles | `6/min` on email verification resend (`routes/auth.php`) | `tests/Feature/CustomerIntegrityTest.php` |
+| Audit log pruning | `model:prune` scheduled daily (`routes/console.php`): `DownloadAttempt` (90 days), `WebhookNotification` (180 days). Orders, items, payments, and `entitlement_extensions` are never pruned. | `tests/Feature/DownloadAuditRetentionTest.php` |
+| CSP mode | `SecurityHeaders` emits `Content-Security-Policy-Report-Only` (report-only; owner reviews staging logs before enforcement) | `app/Http/Middleware/SecurityHeaders.php`, `tests/Feature/DeploymentWiringTest.php` |
+| Trusted proxies & scheme | `TRUSTED_PROXIES` configured explicitly in production (`bootstrap/app.php`); HTTPS forced in production (`AppServiceProvider`); `bookil:preflight` enforces explicit proxies and non-sandbox production flags | `tests/Feature/BookilPreflightTest.php`, `tests/Feature/DeploymentWiringTest.php` |

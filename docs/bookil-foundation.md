@@ -1,3 +1,5 @@
+> **Historical Phase 0 Checkpoint Note:** This document captures the initial schema/model baseline before controllers, frontend pages, and later migrations were implemented. Notably, `database/migrations/2026_09_26_000004_drop_bearer_token_from_download_tokens_table.php` later removed the `download_tokens.token` column in favor of Laravel signed routes plus row-locked entitlement tracking; see [SECURITY_AUDIT.md](SECURITY_AUDIT.md) and [Architecture.md](Architecture.md) for current behavior.
+
 # Bookil: checkpoint fondasi data
 
 Status: fondasi schema/model teruji lokal; Phase 1 keseluruhan dan production readiness belum selesai.
