@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { formatRupiah } from '@/Components/ProductCard';
+import Pagination from '@/Components/Pagination';
 import { Order, PaginatedData } from '@/types';
 
 interface IndexProps {
@@ -218,22 +219,7 @@ export default function Index({ orders, filters, statuses }: IndexProps) {
 
                 {/* Pagination */}
                 {orders.last_page > 1 && (
-                    <div className="px-6 py-4 bg-slate-900 border-t border-slate-850 flex justify-center items-center space-x-1">
-                        {orders.links.map((link, idx) => (
-                            <Link
-                                key={idx}
-                                href={link.url || '#'}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                                    link.active
-                                        ? 'bg-violet-600 text-white'
-                                        : link.url
-                                        ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                                        : 'text-slate-600 cursor-not-allowed'
-                                }`}
-                                dangerouslySetInnerHTML={{ __html: link.label }}
-                            />
-                        ))}
-                    </div>
+                    <Pagination links={orders.links} variant="admin" />
                 )}
             </div>
         </AdminLayout>

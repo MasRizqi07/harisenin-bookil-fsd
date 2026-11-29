@@ -5,6 +5,7 @@ import { formatRupiah, formatFileSize } from '@/Components/ProductCard';
 import BookCoverImage from '@/Components/BookCoverImage';
 import StatusBadge from '@/Components/StatusBadge';
 import QuotaProgressBar from '@/Components/QuotaProgressBar';
+import Pagination from '@/Components/Pagination';
 import { Order, OrderItem, PageProps, PaginatedData } from '@/types';
 
 interface DashboardProps {
@@ -284,23 +285,8 @@ export default function Dashboard({ library, orders, stats }: DashboardProps) {
                         </div>
 
                         {/* Pagination */}
-                        {orders.links && orders.links.length > 3 && (
-                            <div className="p-4 border-t border-slate-100 flex justify-center gap-1.5">
-                                {orders.links.map((link, idx) => (
-                                    <Link
-                                        key={idx}
-                                        href={link.url || '#'}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                                            link.active
-                                                ? 'bg-indigo-600 text-white'
-                                                : link.url
-                                                ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                                                : 'text-slate-400 cursor-not-allowed'
-                                        }`}
-                                        dangerouslySetInnerHTML={{ __html: link.label }}
-                                    />
-                                ))}
-                            </div>
+                        {orders.links && (
+                            <Pagination links={orders.links} variant="dashboard" />
                         )}
                     </div>
                 )}

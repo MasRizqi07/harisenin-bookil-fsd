@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Head, router, Link, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import StoreLayout from '@/Layouts/StoreLayout';
 import ProductCard from '@/Components/ProductCard';
 import BentoHero from '@/Components/BentoHero';
 import InstantCheckoutModal from '@/Components/InstantCheckoutModal';
 import CommandPalette from '@/Components/CommandPalette';
+import Pagination from '@/Components/Pagination';
 import { Category, PageProps, PaginatedData, Product } from '@/types';
 
 interface IndexProps {
@@ -253,24 +254,8 @@ export default function Index({ products, categories, filters }: IndexProps) {
                 )}
 
                 {/* Pagination */}
-                {products.links && products.links.length > 3 && (
-                    <div className="mt-12 flex justify-center items-center gap-1.5 flex-wrap">
-                        {products.links.map((link, idx) => (
-                            <Link
-                                key={idx}
-                                href={link.url || '#'}
-                                preserveScroll
-                                className={`px-3.5 py-2 text-xs font-semibold rounded-xl transition-all ${
-                                    link.active
-                                        ? 'bg-indigo-600 text-white shadow-sm'
-                                        : link.url
-                                        ? 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'
-                                        : 'bg-slate-50 text-slate-400 cursor-not-allowed border border-slate-100'
-                                }`}
-                                dangerouslySetInnerHTML={{ __html: link.label }}
-                            />
-                        ))}
-                    </div>
+                {products.links && (
+                    <Pagination links={products.links} variant="store" preserveScroll />
                 )}
             </section>
         </StoreLayout>
