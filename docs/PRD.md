@@ -12,7 +12,7 @@
 Bookil is a digital e-book storefront enabling curated book discovery, authenticated email-verified checkout via Midtrans Snap, and time-limited signed digital delivery stored on a private disk.
 
 ### Core Domain Rules (Implemented in Code)
-1. **Private Storage Separation:** Digital book files live on a non-public disk (`config('bookil.private_disk')`, mapped to `local` in dev/test and private S3/Cloudflare R2 in staging/production), separate from public cover images (`public` disk).
+1. **Private Storage Separation:** Digital book files live on a non-public disk (`config('filesystems.private_disk')`, mapped to `local` in dev/test and private S3/Cloudflare R2 in staging/production), separate from public cover images (`public` disk).
 2. **Backend Price Calculation:** Order totals are computed solely on the server inside `CreateOrderAction` using `bcadd(..., 2)` while holding database row locks (`lockForUpdate()`) on published products. Client-submitted amounts are not used.
 3. **Gateway Verification:** Incoming Midtrans webhooks (`POST /webhooks/midtrans`) and manual reconciliations (`bookil:reconcile`) verify HMAC SHA-512 signatures (`hash_equals`), verify transaction status against Midtrans's status API, compare amounts with `bccomp`, and deduplicate notifications in `webhook_notifications`.
 4. **Entitlement Window:** Paid orders trigger `GenerateDownloadTokensForPaidOrder`, creating a `download_tokens` entitlement record per item with a default limit of **5 downloads** and **30 days** validity from fulfillment (`now()->addDays(30)`).

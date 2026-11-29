@@ -13,7 +13,7 @@ Bookil uses a monolithic Inertia v2 + Laravel 13 architecture paired with React 
 1. **Action-Domain Pattern:** Transactional business rules sit in focused Actions (`CreateOrderAction`, `ProcessPaymentWebhookAction`, `GenerateSecureDownloadAction`, `ExtendEntitlementAction`) rather than fat controllers or models.
 2. **Strict Eloquent Mode:** `AppServiceProvider` enables `Model::shouldBeStrict()` across requests and tests to surface lazy-loading bugs, mass-assignment discards, and missing-attribute accesses early.
 3. **Fixed-Point Monetary Math:** Order totals and webhook comparisons use PHP `bcadd(..., 2)` and `bccomp(..., 2)` to avoid binary floating-point rounding drift.
-4. **Private Asset Isolation:** Uploaded book files reside on `config('bookil.private_disk')`; public covers reside on `public`. Download URLs expire after 15 minutes both at the application signed-route layer and at the storage temporary-URL layer.
+4. **Private Asset Isolation:** Uploaded book files reside on `config('filesystems.private_disk')`; public covers reside on `public`. Download URLs expire after 15 minutes both at the application signed-route layer and at the storage temporary-URL layer.
 5. **No Bearer Tokens in `download_tokens`:** `database/migrations/2026_09_26_000004_drop_bearer_token_from_download_tokens_table.php` removed the earlier `token` column from `download_tokens`. Download authorization uses Laravel `signed` middleware + `OrderItemPolicy::download` + row-locked entitlement quota/expiry state.
 
 ---
@@ -92,7 +92,7 @@ erDiagram
         string order_number UK "BK-ULID"
         bigint user_id FK
         decimal total_amount "12,2"
-        enum status "pending | paid | failed | expired | refunded"
+        enum status "pending | paid | failed | expired"
         string payment_method
     }
 
@@ -224,10 +224,10 @@ sequenceDiagram
     Action->>DB: BEGIN TRANSACTION -> SELECT download_tokens FOR UPDATE
     Action->>Action: Validate expires_at > now() & download_count < max_downloads
     Action->>Disk: exists(product.file_path)
+    Action->>Disk: temporaryUrl(file_path, +15m)
     Action->>DB: download_tokens.increment('download_count') + INSERT download_attempts ('granted')
     Action->>DB: COMMIT
-    Action->>Disk: temporaryUrl(file_path, +15m, ResponseContentDisposition)
-    Action-->>Customer: HTTP 302 Location: presigned URL (attachment header served at target URL)
+    Action-->>Customer: HTTP 302 Location: temporary storage URL (local serveUsing uses download())
 ```
 
 ---

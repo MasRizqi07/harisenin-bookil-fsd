@@ -17,7 +17,7 @@ The application sends `Content-Security-Policy-Report-Only`. The owner must revi
 
 Inline scripts/styles are included in the report-only draft because Blade emits Ziggy configuration and React uses inline layout styles. No reporting collector is installed; collect console violations manually on staging. Payment partners reached inside Snap must be checked there rather than guessed from static source.
 
-The unused starter Blade layout references `code.jquery.com`; the unused Welcome page references `laravel.com`. Neither is a current storefront route and neither is added to the policy. External cover URLs imported into the database may generate reports and need owner review.
+Unused starter scaffolding (`resources/views/layout.blade.php` referencing `code.jquery.com` and `resources/js/Pages/Welcome.tsx` referencing `laravel.com`) has been removed from the repository, so neither third-party origin is added to the policy. External cover URLs imported into the database may generate reports and need owner review.
 
 ## Selected topology
 
@@ -135,7 +135,16 @@ Keep R2 public access, `r2.dev` access and public custom domains disabled for pu
 
 For AWS S3, enable bucket versioning, Block Public Access and owner-controlled retention/lifecycle rules for old versions. Do not expire current purchased assets because a customer's download allowance expired. Multipart temporary uploads may have a bounded cleanup policy. Retain backups and old release assets long enough to support a restore and outstanding URLs.
 
-R2 does not currently implement `GetBucketVersioning` or `PutBucketVersioning` in its [S3 compatibility matrix](https://developers.cloudflare.com/r2/api/s3/api/). Do not document a nonexistent R2 versioning switch. The owner must select a recovery strategy: keep R2 plus a separate versioned S3 backup, or use versioned S3 as primary storage. That infrastructure decision and the backup/restore drill are not executed by the agent. Product replacement can delete the previous object through the existing management flow; copying only today's current R2 state is not equivalent to historical versions. The chosen backup process must preserve overwritten/deleted assets as well as the database-to-object-key mapping.
+R2 does not currently implement `GetBucketVersioning` or `PutBucketVersioning` in its [S3 compatibility matrix](https://developers.cloudflare.com/r2/api/s3/api/). Do not document a nonexistent R2 versioning switch. Product replacement deletes the previous object through `AdminProductController`, so plain `rclone sync` without `--backup-dir` acts as a destructive mirror rather than a backup. If using R2 as primary private storage, pair daily backups with `rclone sync` using `--backup-dir` pointed at a unique timestamped archive directory on the **same remote** (so server-side moves preserve overwritten/deleted files without re-uploading), or run a versioned S3 backup bucket:
+
+```bash
+# Always preview first with --dry-run on staging/off-host backup runner:
+rclone sync r2-private:bookil-private backup-remote:bookil-private/current \
+  --backup-dir "backup-remote:bookil-private/archive/$(date -u +%Y%m%dT%H%M%SZ)" \
+  --dry-run
+```
+
+Run the same `--backup-dir` pattern separately for public covers (`storage/app/public`). That infrastructure decision and the backup/restore drill are executed by the owner and verified in [STAGING_VERIFICATION.md](STAGING_VERIFICATION.md). The chosen backup process must preserve overwritten/deleted assets as well as the database-to-object-key mapping.
 
 ## Rollback
 

@@ -30,7 +30,7 @@ Handled by `ProductCatalogController::index`. Renders Inertia page `Products/Ind
   - `page` *(integer, optional)*: Paginated at 12 items per page.
 
 ### `GET /products/{product:slug}` (`products.show`)
-Handled by `ProductCatalogController::show`. Aborts `404` when `is_published === false`. Renders `Products/Show` with `product`, `relatedProducts`, and `canPurchase`.
+Handled by `ProductCatalogController::show`. Aborts `404` when `is_published === false`. Renders `Products/Show` with `product` (eager-loading `category`).
 
 ### Support & Legal Pages
 - `GET /faq` (`support.faq`) -> `Support/Faq`
@@ -72,11 +72,11 @@ Handled by `DownloadController::download` -> `GenerateSecureDownloadAction::exec
   1. Authorizes via `Gate::forUser($user)->authorize('download', $orderItem)` (`OrderItemPolicy::download`: `$orderItem->order->user_id === $user->id`).
   2. Confirms `order.status === OrderStatus::PAID`.
   3. Runs a database transaction locking the `download_tokens` row with `lockForUpdate()`, rejecting expired entitlements (`expires_at <= now()`) and exhausted quota (`download_count >= max_downloads`).
-  4. Checks that `product.file_path` exists on `config('bookil.private_disk')`.
-  5. Increments `download_count` atomically and logs `'granted'` to `download_attempts`.
+  4. Checks that `product.file_path` exists on `config('filesystems.private_disk')`.
+  5. Requests `Storage::disk($diskName)->temporaryUrl($product->file_path, now()->addMinutes(15))`, increments `download_count` atomically, and logs `'granted'` to `download_attempts`.
 - **Delivery response:**
-  - Returns an HTTP `302` redirect to `Storage::disk($diskName)->temporaryUrl($product->file_path, now()->addMinutes(15), ['ResponseContentDisposition' => 'attachment; filename="'.$filename.'"'])`.
-  - **Response headers:** `Content-Disposition: attachment` applies to the **storage or local streamed file response** requested at the target URL, not on the `302` redirect response itself (for `local` disk, `AppServiceProvider` handles the redirected signed `/storage/...` serve route using `response()->download(...)`).
+  - `DownloadController::download` returns an HTTP `302` redirect (`redirect()->away(...)`) to the temporary URL.
+  - On the `local` private disk, `AppServiceProvider` configures `Storage::disk('local')->serveUsing(...)` so requests to the local temporary route serve `Storage::disk('local')->download($path, headers: $headers)` (`Content-Disposition: attachment`). On `s3` / R2, the `302` redirect targets the 15-minute presigned GET URL directly.
 
 ---
 
@@ -98,7 +98,7 @@ Excluded from CSRF via `webhooks/*` in `bootstrap/app.php`. Handled by `PaymentW
   - Locks `orders` (`lockForUpdate()`) and applies transitions:
     - `settlement` / `capture` (`fraud_status === 'accept'`) -> `OrderStatus::PAID`, upserts `payments`, dispatches `OrderPaidEvent` (`afterCommit` listener `GenerateDownloadTokensForPaidOrder` creates `download_tokens` with 30-day expiry / 5 max downloads, `SendOrderReceipt` queues `OrderReceipt`).
     - `pending` -> updates pending payment record.
-    - `deny` / `cancel` / `refund` / `chargeback` -> sets `OrderStatus::FAILED` (or `OrderStatus::REFUNDED` on reversal from paid) and expires existing `download_tokens` (`expires_at = now()`).
+    - `deny` / `cancel` / `failure` / `refund` / `chargeback` -> sets `OrderStatus::FAILED` (preserving `PaymentStatus::REFUND` / `PaymentStatus::CHARGEBACK` on `payments`) and, on reversal of a previously paid order, expires existing `download_tokens` (`expires_at = now()`).
     - `expire` -> sets `OrderStatus::EXPIRED` when still pending/unpaid.
 
 ### CLI Reconciliation & Local Simulator
@@ -122,12 +122,12 @@ Excluded from CSRF via `webhooks/*` in `bootstrap/app.php`. Handled by `PaymentW
 
 | Exception | HTTP / Outcome | Trigger Condition | Source |
 | --- | --- | --- | --- |
-| `InvalidWebhookPayloadException` | `400` (webhook) | Missing/invalid required webhook fields or order/transaction mismatch | `app/Exceptions/InvalidWebhookPayloadException.php` |
-| `InvalidSignatureException` | `403` (webhook) | SHA-512 `signature_key` mismatch via `hash_equals` | `app/Exceptions/InvalidSignatureException.php` |
+| `InvalidWebhookPayloadException` | `422` (webhook) | Missing/invalid required webhook fields or order/transaction mismatch | `app/Exceptions/InvalidWebhookPayloadException.php` |
+| `InvalidSignatureException` | `401` (webhook) | SHA-512 `signature_key` mismatch via `hash_equals` | `app/Exceptions/InvalidSignatureException.php` |
 | `UnauthorizedDownloadException` | `403` | Non-owner requests download action directly | `app/Exceptions/UnauthorizedDownloadException.php` |
 | `OrderNotPaidException` | `403` | Download requested when order status != `PAID` | `app/Exceptions/OrderNotPaidException.php` |
-| `InvalidDownloadTokenException` | `404` | Missing `download_tokens` record or missing file on `PRIVATE_DISK` | `app/Exceptions/InvalidDownloadTokenException.php` |
-| `ProductUnavailableException` | `409` / error | Unpublished or nonexistent product during checkout lock | `app/Exceptions/ProductUnavailableException.php` |
+| `InvalidDownloadTokenException` | `404` | Missing `download_tokens` record for item | `app/Exceptions/InvalidDownloadTokenException.php` |
+| `ProductUnavailableException` | `422` / error | Unpublished or nonexistent product during checkout lock | `app/Exceptions/ProductUnavailableException.php` |
 | `DownloadTokenExpiredException` | `410` | `download_tokens.expires_at` passed or revoked | `app/Exceptions/DownloadTokenExpiredException.php` |
 | `PaymentAmountMismatchException` | `422` | Gateway `gross_amount` disagrees with `orders.total_amount` via `bccomp` | `app/Exceptions/PaymentAmountMismatchException.php` |
 | `DownloadQuotaExceededException` | `429` | `download_count >= max_downloads` | `app/Exceptions/DownloadQuotaExceededException.php` |

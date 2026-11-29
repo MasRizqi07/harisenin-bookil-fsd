@@ -97,9 +97,9 @@ Compare origins with [DEPLOYMENT.md](DEPLOYMENT.md). Review any additional gatew
 
 ## 9. Backup and restore drill
 
-Follow [RUNBOOK.md](RUNBOOK.md)'s database-and-asset restore procedure. Take a staging PostgreSQL archive, record timestamp/checksum, restore into a new empty DB and isolated app instance, and restore matching object/cover snapshots. Never overwrite the active staging database as the test setup.
+Follow [RUNBOOK.md](RUNBOOK.md)'s database-and-asset restore procedure. Take a staging PostgreSQL `pg_dump --format=custom` archive, record timestamp/checksum, run an `rclone sync ... --backup-dir` backup (previewing with `--dry-run` first, archiving replaced/deleted files under a unique timestamped prefix on the same remote rather than a plain mirror sync), then replace/delete one test staging e-book asset and demonstrate restoring the database (`pg_restore` into a **new empty DB** and isolated app instance) and recovering both active assets and the archived replaced/deleted file. Never overwrite the active staging database or live bucket as the test setup.
 
-Expected: app boots against the fresh restored DB; counts/totals/order ownership/quota match the backup; representative private downloads succeed; deleted/replaced asset recovery is demonstrated using the selected versioned backup strategy. Record elapsed time and measured data loss window against the owner's RPO/RTO. No restore result is pre-filled.
+Expected: app boots against the fresh restored DB; counts/totals/order ownership/quota match the backup; representative private downloads succeed; deleted/replaced asset recovery is demonstrated from the unique `--backup-dir` archive path (or S3 version history). Record elapsed time and measured data loss window against the owner's RPO/RTO. No restore result is pre-filled.
 
 ## 10. Catalogue smoke load
 

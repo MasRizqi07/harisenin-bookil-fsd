@@ -19,7 +19,7 @@ This document maps Bookil's implemented security controls directly to applicatio
 
 ## 2. Private File Storage Isolation
 
-E-book files uploaded by administrators (`AdminProductController::store` / `update`, validated by `StoreProductRequest` / `UpdateProductRequest`) are stored on `config('bookil.private_disk')` (`local` in dev/test; `s3` for R2/S3 in production), while cover images are written separately to the `public` disk.
+E-book files uploaded by administrators (`AdminProductController::store` / `update`, validated by `StoreProductRequest` / `UpdateProductRequest`) are stored on `config('filesystems.private_disk')` (`local` in dev/test; `s3` for R2/S3 in production), while cover images are written separately to the `public` disk.
 
 - Private disk files (`storage/app/private` in local driver, private S3/R2 bucket in remote environments) are never linked under `public/storage`.
 - `GenerateSecureDownloadAction` confirms file presence on the private disk before incrementing quota or returning a temporary URL.
@@ -42,7 +42,7 @@ Current download authorization combines four independent checks:
 3. **Paid Order + Row-Locked Entitlement Check (`GenerateSecureDownloadAction`):**
    Verifies `order.status === OrderStatus::PAID`, then inside `DB::transaction()` locks the `download_tokens` row using `lockForUpdate()`, asserting `expires_at > now()` (30-day default set by `GenerateDownloadTokensForPaidOrder`) and `download_count < max_downloads` (5-download default). Reversals/refunds in `ProcessPaymentWebhookAction` set `expires_at = now()`, locking out further requests (existing issued 15-minute storage presigned URLs remain valid until their 15-minute storage expiry, documented in `docs/RUNBOOK.md`).
 4. **Atomic Quota Increment & 15-Minute Storage URL:**
-   Only after all checks and `$disk->exists($filePath)` pass does `GenerateSecureDownloadAction` increment `download_count` (+1), write `'granted'` to `download_attempts`, and return `302` redirect to `Storage::disk($diskName)->temporaryUrl(..., ['ResponseContentDisposition' => ...])`.
+   Only after all checks and `$disk->exists($filePath)` pass does `GenerateSecureDownloadAction` call `Storage::disk($diskName)->temporaryUrl($filePath, now()->addMinutes(15))`, increment `download_count` (+1), write `'granted'` to `download_attempts`, and return `302` redirect to that expiring storage URL (for the `local` disk, `AppServiceProvider` configures `serveUsing(...)` to serve `download($path, headers: $headers)`).
 
 Evidence: `database/migrations/2026_09_26_000004_drop_bearer_token_from_download_tokens_table.php`, `app/Policies/OrderItemPolicy.php`, `app/Actions/Downloads/GenerateSecureDownloadAction.php`, `app/Listeners/GenerateDownloadTokensForPaidOrder.php`, `app/Http/Middleware/AuditRejectedDownload.php`, `tests/Feature/DownloadRouteTest.php`, `tests/Feature/Actions/GenerateSecureDownloadActionTest.php`.
 
