@@ -1,7 +1,5 @@
 import React from 'react';
 
-export type StatusType = 'paid' | 'pending' | 'failed' | 'expired' | 'settlement' | 'capture';
-
 interface StatusBadgeProps {
     status: string;
     size?: 'sm' | 'md';

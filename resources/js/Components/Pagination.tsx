@@ -1,8 +1,6 @@
 import { Link } from '@inertiajs/react';
 import type { PaginationLink } from '@/types';
 
-export type { PaginationLink };
-
 interface PaginationProps {
     links: PaginationLink[];
     variant?: 'store' | 'dashboard' | 'admin';
