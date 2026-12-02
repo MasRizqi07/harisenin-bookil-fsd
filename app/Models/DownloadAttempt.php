@@ -17,7 +17,7 @@ class DownloadAttempt extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'user_id', 'order_item_id', 'download_token_id',
+        'user_id', 'order_item_id', 'requested_order_item_id', 'download_token_id',
         'access_signature_hash', 'ip_address', 'outcome', 'attempted_at',
     ];
 

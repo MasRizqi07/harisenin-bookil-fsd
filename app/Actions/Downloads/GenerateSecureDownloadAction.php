@@ -74,6 +74,7 @@ class GenerateSecureDownloadAction
             DownloadAttempt::query()->create([
                 'user_id' => $user->id,
                 'order_item_id' => null,
+                'requested_order_item_id' => $orderItemId,
                 'download_token_id' => null,
                 'access_signature_hash' => $signatureHash,
                 'ip_address' => $ipAddress,

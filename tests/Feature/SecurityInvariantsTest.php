@@ -39,12 +39,14 @@ it('forbids administrators from accessing customer invoice or download routes fo
         ->get($signedUrl)
         ->assertForbidden();
 
+    $deniedAttempt = DownloadAttempt::query()
+        ->where('user_id', $admin->id)
+        ->where('outcome', 'denied_owner')
+        ->sole();
+
     expect($token->refresh()->download_count)->toBe(0)
-        ->and(DownloadAttempt::query()
-            ->where('user_id', $admin->id)
-            ->whereNull('order_item_id')
-            ->where('outcome', 'denied_owner')
-            ->count())->toBe(1);
+        ->and($deniedAttempt->order_item_id)->toBeNull()
+        ->and($deniedAttempt->requested_order_item_id)->toBe($item->id);
 });
 
 it('refuses to run E2ESeeder in production', function (): void {
@@ -154,7 +156,56 @@ it('hashes download query signatures with SHA-256 instead of logging raw signed 
         ->sole();
 
     expect($signature)->not->toBeEmpty()
+        ->and($attempt->order_item_id)->toBe($item->id)
+        ->and($attempt->requested_order_item_id)->toBeNull()
         ->and($attempt->access_signature_hash)->toBe(hash('sha256', $signature))
         ->and($attempt->access_signature_hash)->toMatch('/^[a-f0-9]{64}$/')
         ->and($attempt->access_signature_hash)->not->toBe($signature);
+});
+
+it('records requested_order_item_id while keeping order_item_id null across all action-level denials', function (): void {
+    $owner = User::factory()->create();
+    $intruder = User::factory()->create();
+
+    $ownedItem = OrderItem::factory()->for(Order::factory()->for($owner)->paid())->create();
+    DownloadToken::factory()->for($ownedItem)->create();
+
+    $unpaidItem = OrderItem::factory()->for(Order::factory()->for($owner)->pending())->create();
+    DownloadToken::factory()->for($unpaidItem)->create();
+
+    $expiredItem = OrderItem::factory()->for(Order::factory()->for($owner)->paid())->create();
+    DownloadToken::factory()->for($expiredItem)->create(['expires_at' => now()->subMinute()]);
+
+    $exhaustedItem = OrderItem::factory()->for(Order::factory()->for($owner)->paid())->create();
+    DownloadToken::factory()->for($exhaustedItem)->create(['download_count' => 5, 'max_downloads' => 5]);
+
+    $missingItemId = 999999;
+
+    $cases = [
+        ['actor' => $intruder, 'targetId' => $ownedItem->id, 'status' => 403, 'outcome' => 'denied_owner'],
+        ['actor' => $owner, 'targetId' => $unpaidItem->id, 'status' => 403, 'outcome' => 'denied_unpaid'],
+        ['actor' => $owner, 'targetId' => $expiredItem->id, 'status' => 410, 'outcome' => 'denied_expired'],
+        ['actor' => $owner, 'targetId' => $exhaustedItem->id, 'status' => 429, 'outcome' => 'denied_quota'],
+        ['actor' => $owner, 'targetId' => $missingItemId, 'status' => 404, 'outcome' => 'denied_missing'],
+    ];
+
+    foreach ($cases as $case) {
+        $signedUrl = URL::temporarySignedRoute(
+            'downloads.process',
+            now()->addMinutes(15),
+            ['orderItem' => $case['targetId']],
+        );
+
+        $this->actingAs($case['actor'])
+            ->get($signedUrl)
+            ->assertStatus($case['status']);
+
+        $attempt = DownloadAttempt::query()
+            ->where('user_id', $case['actor']->id)
+            ->where('outcome', $case['outcome'])
+            ->sole();
+
+        expect($attempt->order_item_id)->toBeNull()
+            ->and($attempt->requested_order_item_id)->toBe($case['targetId']);
+    }
 });
