@@ -6,19 +6,19 @@ For the initial local browser QA review (`2026-09-29`), see [Browser QA evidence
 
 ## Verified locally (current branch maintenance checks)
 
-- Dedicated local PostgreSQL 18.7 test database (`127.0.0.1:5433`, PHP 8.5 with `pdo_pgsql` via `PHP_INI_SCAN_DIR`): `php artisan test --compact --colors=never` passes **216 tests (1990 assertions)** including `tests/Migrations/PostgresRowLockTest.php`, `tests/Feature/InertiaPropsContractTest.php`, and `tests/Feature/SecurityInvariantsTest.php`.
-- Migration reversibility verified against PostgreSQL 18.7: `migrate:fresh`, `migrate:rollback --step=999`, and `migrate` succeeded across all 16 migrations followed by a full green Pest run.
+- Dedicated local PostgreSQL 18.7 test database (`127.0.0.1:5433`, PHP 8.5 with `pdo_pgsql` via `PHP_INI_SCAN_DIR`): `php artisan test --compact --colors=never` passes **217 tests (2008 assertions)** including `tests/Migrations/PostgresRowLockTest.php`, `tests/Migrations/BookilMigrationTest.php`, `tests/Feature/DownloadRouteTest.php`, `tests/Feature/InertiaPropsContractTest.php`, and `tests/Feature/SecurityInvariantsTest.php`.
+- Migration reversibility verified against PostgreSQL 18.7: `migrate:fresh`, `migrate:rollback --step=999`, and `migrate` succeeded across all 17 migrations followed by a full green Pest run.
 - Playwright Chromium browser E2E (`npx playwright test --reporter=list` seeded with `Database\Seeders\E2ESeeder`): **4 tests passed** (`admin-upload.spec.ts`, `customer-download.spec.ts`, and `responsive-a11y.spec.ts` for public & customer routes across `320`, `390`, `768`, `1024`, `1280`, and `1536` px viewports).
 - `php vendor/bin/pint --test` passes (`{"tool":"pint","result":"passed"}`).
 - `npm run lint` (ESLint 9 with `noInlineConfig: true`), `npm run typecheck` (`tsc --noEmit`), `npm run build` (`vite build`), `npm audit`, and `composer audit` pass locally with zero vulnerabilities and zero suppression directives.
 - Larastan evaluation (Task 4.1): temporary level-5 run on `app/` emitted **47 findings across 13 files** (exceeding the 40-finding cap and implicating locked core money/download files in `app/Actions/` and `app/Services/MidtransSnapService.php`), so `larastan/larastan` and `phpstan.neon` were removed cleanly per task rules.
 - Production build verification on an isolated clean clone of `session-1` (`APP_ENV=production`) succeeded for `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build`, `config:cache`, `route:cache`, `view:cache`, `event:cache`, confirmed `/dev/orders/.../simulate-paid` unregistered (`SIMULATE_ROUTE_MATCHES=0`), and verified `php artisan bookil:preflight` exited 1 only on blank placeholder `MIDTRANS_SERVER_KEY` and `TRUSTED_PROXIES`.
 
-## Historical CI evidence (pre-revival baseline)
+## CI evidence (GitHub Actions)
 
 - [Phase E run 36445052868](https://github.com/MasRizqi07/harisenin-bookil-fsd/actions/runs/36445052868) for `83619af800dddee317bb38043f3e93e37a52e2ac`: `status=completed`, `conclusion=success` (197 passed / 1184 assertions on PostgreSQL 16).
 - [Phase F run 36445487800](https://github.com/MasRizqi07/harisenin-bookil-fsd/actions/runs/36445487800) for `68fd094fd9d8a6698207737ccc7fdfbd7d214531`: `status=completed`, `conclusion=success`.
-- Current `session-1` revival commits are pending push / CI verification against the updated `.github/workflows/tests.yml` workflow (`postgres:16`, lint, audit, and `production-build` jobs).
+- [Session-1 revival run 46253659597](https://github.com/MasRizqi07/harisenin-bookil-fsd/actions/runs/46253659597) for `head_sha=b7c84d162145f76cf3356603dd3b67edb167a145`: `status=completed`, `conclusion=success` (jobs: `production-build`, `test`, and `e2e` all `completed` / `success`). Subsequent local commits on `session-1` after `b7c84d1` await owner push for CI execution.
 
 ## Not verified — Tier 2
 
